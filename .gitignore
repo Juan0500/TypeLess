@@ -1,0 +1,32 @@
+.tmp/
+.dist/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+build/
+dist/
+
+# Artefactos binarios y resultados generados. Las fuentes textuales se versionan.
+*.pdf
+*.pptx
+*.xlsm
+*.xlsx
+
+# Datos locales de TypeLess: nunca deben llegar al repositorio.
+*.db
+*.sqlite
+*.sqlite3
+*.log
+data/
+
+# Editores y sistema operativo.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+

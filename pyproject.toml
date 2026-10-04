@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "typeless"
+version = "0.0.1"
+description = "Prototipo académico para captura voluntaria y reutilización de fragmentos de código."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+  { name = "Juan Emanuel Carballo Childe" }
+]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Environment :: Win32 (MS Windows)",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Libraries :: Application Frameworks"
+]
+
+[project.scripts]
+typeless = "typeless.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+

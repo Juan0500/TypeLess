@@ -1,0 +1,74 @@
+# Arquitectura inicial
+
+## Contexto
+
+TypeLess es una aplicación de escritorio para Windows. No es un sistema web ni requiere servicios remotos. En este proyecto, desarrollo de extremo a extremo significa integrar interfaz, reglas de dominio, persistencia y adaptadores del sistema operativo.
+
+## Componentes
+
+```text
+┌────────────────────────────────────────────────────────────┐
+│ Interfaz de usuario / bandeja del sistema                 │
+└──────────────────────────┬─────────────────────────────────┘
+                           │ comandos y estado visible
+┌──────────────────────────▼─────────────────────────────────┐
+│ Servicio de aplicación + máquina de estados              │
+│ INACTIVO | CAPTURANDO | REVISANDO | INYECTANDO | ERROR   │
+└───────┬──────────────┬──────────────┬──────────────┬───────┘
+        │              │              │              │
+        ▼              ▼              ▼              ▼
+  Adaptador de    Servicio de    Repositorio     Hotkeys e
+  captura         filtrado       cifrado local   inyección
+  Windows         preventivo     SQLite/DPAPI    Windows
+```
+
+## Flujo de creación
+
+```text
+Inicio explícito
+  -> Captura normalizada
+  -> Revisión
+  -> Flujo Seguro: filtrado preventivo
+       o
+     Control Total: omisión explícita del filtro
+  -> Protección criptográfica
+  -> Persistencia local
+```
+
+El Modo de Control Total se limita a una sesión. Al aprobar, cancelar o producirse un error, la siguiente captura vuelve al Flujo Seguro.
+
+## Flujo de reutilización
+
+```text
+Atajo configurado
+  -> Recuperación del fragmento
+  -> Descifrado en memoria
+  -> Estado INYECTANDO
+  -> Inserción en la aplicación activa
+  -> Estado INACTIVO
+```
+
+## Reglas de concurrencia
+
+- El callback de captura no ejecutará operaciones de interfaz, filtrado o persistencia.
+- Los eventos admitidos se enviarán a una cola acotada.
+- La interfaz consumirá resultados mediante señales o mensajes seguros para su hilo.
+- Una excepción del adaptador llevará la sesión a `ERROR` y eliminará el buffer volátil.
+- Los eventos generados por el motor de inyección no se incorporarán a una captura.
+
+## Entradas admitidas en el MVP
+
+- Caracteres imprimibles.
+- Enter, representado como salto de línea.
+- Tab, representado como tabulación.
+- Backspace, aplicado sobre el buffer normalizado.
+
+Quedan fuera de la primera versión: selección con mouse, movimiento del cursor, Delete, autocompletado del IDE y reconstrucción automática del texto pegado desde el portapapeles. Los escenarios de evaluación deben respetar esta restricción.
+
+## Límites de plataforma
+
+- Windows es la única plataforma comprometida para el prototipo.
+- La inyección se verificará en VS Code y Bloc de notas.
+- TypeLess y la aplicación destino deberán ejecutarse con el mismo nivel de privilegio.
+- No se realizarán llamadas de red para capturar, filtrar, guardar o reutilizar fragmentos.
+
