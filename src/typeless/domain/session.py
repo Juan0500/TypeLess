@@ -100,6 +100,11 @@ class CaptureSession:
         self._return_to_idle()
         return fragment
 
+    def replace_review_text(self, text: str) -> None:
+        """Sustituye el contenido durante la revisión previa."""
+        self._require_state(SessionState.REVIEWING)
+        self._buffer = list(text)
+
     def cancel(self) -> None:
         """Cancela una captura o revisión sin producir un fragmento."""
         if not self.is_capturing and self.state is not SessionState.REVIEWING:
