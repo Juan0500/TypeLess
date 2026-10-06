@@ -1,0 +1,56 @@
+# Evidencia de la etapa 1
+
+Fecha de corte: 6 de octubre de 2026.
+
+Versión de trabajo: `0.1.0.dev0` en la rama `feat/vertical-slice`.
+
+## Resultado alcanzado
+
+La rebanada vertical permite iniciar y detener una captura voluntaria, revisar y
+editar el buffer, aprobar un fragmento temporal e iniciar su inserción mediante
+`Ctrl+Alt+T`. El contenido permanece únicamente en memoria.
+
+Esta etapa no implementa filtrado preventivo, cifrado, persistencia, CRUD ni
+atajos configurables. La interfaz comunica esa limitación para no presentar como
+terminadas funciones previstas para etapas posteriores.
+
+## Cobertura de los criterios de demostración
+
+| Prueba | Estado | Evidencia actual | Pendiente |
+|---|---|---|---|
+| T-01 | Aprobada | Pruebas de sesión e interfaz para estado inicial, inicio explícito y controles visibles. | — |
+| T-02 | Aprobada | Pruebas de caracteres, Enter, Tab y Backspace, más normalización del adaptador. | — |
+| T-03 | Aprobada | Pruebas de revisión editable y cancelación con descarte del buffer. | — |
+| T-04 | Aprobada | Pruebas de Control Total visible y retorno automático de la selección a Flujo Seguro. | — |
+| T-05 | Parcial | Casos de uso e inyector probados con dobles controlados; el atajo espera la liberación de sus teclas. | Ejecutar el recorrido completo en Bloc de notas. |
+| T-06 | Aprobada | Prueba explícita de descarte de eventos marcados como inyectados y estado `INYECTANDO`. | — |
+| T-07 | Pendiente | La transición es síncrona en el caso de uso. | Medir inicio y detención en Windows y registrar resultados. |
+| T-08 | Parcial | No existen logs de contenido y los errores visibles son genéricos. | Incorporar una comprobación automatizada antes del cierre del MVP. |
+
+## Verificaciones ejecutadas
+
+- 25 pruebas automatizadas aprobadas en Python 3.12.
+- Compilación de `src` y `tests` sin errores de sintaxis.
+- Creación y detención reales de los listeners de captura y atajo en Windows.
+- Renderizado real de la ventana en Windows y corrección de contraste para tema oscuro.
+- Revisión de que el repositorio no contiene contenido capturado, bases de datos ni registros.
+
+## Protocolo manual pendiente
+
+Usar únicamente un texto sintético que no contenga credenciales ni información
+personal.
+
+1. Ejecutar TypeLess y verificar que muestre `Inactivo` y `Flujo Seguro`.
+2. Iniciar la captura y escribir en Bloc de notas un texto que incluya letras,
+   Enter, Tab y Backspace.
+3. Regresar con el mouse, detener la captura y comparar el buffer normalizado.
+4. Editar una parte, aprobar el fragmento y confirmar que el buffer de revisión
+   desaparezca.
+5. Seleccionar Bloc de notas y presionar `Ctrl+Alt+T`; comprobar que el texto se
+   inserte una sola vez y sin alteraciones.
+6. Repetir una captura con Control Total y confirmar que la siguiente selección
+   vuelva automáticamente a Flujo Seguro.
+7. Iniciar otra captura, cancelarla y comprobar que no se produzca fragmento.
+
+El resultado manual debe registrarse con fecha, versión, aplicación destino,
+resultado esperado, resultado observado y observaciones.

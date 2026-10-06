@@ -13,7 +13,7 @@ El sistema se diseña con privacidad por defecto:
 
 ## Estado del proyecto
 
-La línea base técnica comenzó el 3 de octubre de 2026. Actualmente están implementados el modelo de sesión, la máquina de estados y las pruebas unitarias iniciales. La captura global, la interfaz, la persistencia y la inyección se incorporarán incrementalmente.
+La línea base técnica comenzó el 3 de octubre de 2026. La rama de desarrollo de la primera demostración incorpora el modelo de sesión, los casos de uso en memoria, una interfaz PySide6 y adaptadores de captura, atajo e inyección mediante `pynput`. La persistencia continúa deshabilitada.
 
 ## Alcance del primer prototipo demostrable
 
@@ -27,18 +27,36 @@ INACTIVO -> CAPTURANDO -> REVISANDO -> INACTIVO
 
 El contenido se mantendrá inicialmente en memoria. La persistencia se habilitará únicamente cuando exista protección local adecuada.
 
-## Ejecución de las pruebas
+## Preparación del entorno
 
-Con Python 3.12 o superior:
+Se requiere una distribución oficial de Python 3.12 o superior para Windows.
 
 ```powershell
-python -m unittest discover -s tests -v
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
 ```
 
-Para ejecutar el punto de entrada actual:
+## Ejecución
 
 ```powershell
-python -c "import sys; sys.path.insert(0, 'src'); from typeless.__main__ import main; main()"
+.\.venv\Scripts\python.exe -m typeless
+```
+
+Flujo de demostración:
+
+1. Seleccionar Flujo Seguro.
+2. Iniciar la captura.
+3. Escribir el fragmento en una aplicación compatible.
+4. Volver a TypeLess con el mouse y detener la captura.
+5. Revisar y aprobar el contenido.
+6. Seleccionar Bloc de notas y presionar `Ctrl+Alt+T`.
+
+La primera versión admite caracteres imprimibles, Enter, Tab y Backspace. Los atajos con Ctrl, Alt o la tecla Windows se ignoran durante la construcción del fragmento.
+
+## Pruebas
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
 ## Documentación
@@ -46,6 +64,7 @@ python -c "import sys; sys.path.insert(0, 'src'); from typeless.__main__ import 
 - [Arquitectura inicial](docs/architecture.md)
 - [Línea base de requisitos](docs/requirements-baseline.md)
 - [Plan de entregas](docs/roadmap.md)
+- [Evidencia de la etapa 1](docs/evidence/stage-1.md)
 - [Decisión de arquitectura ADR-0001](docs/adr/0001-aplicacion-escritorio-windows.md)
 - [Política de seguridad](SECURITY.md)
 

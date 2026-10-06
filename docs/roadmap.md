@@ -17,6 +17,9 @@ Salida prevista: `v0.0.1`.
 
 Fecha objetivo: 6 al 12 de octubre de 2026.
 
+Estado al 6 de octubre: implementación funcional completada; validación manual
+de extremo a extremo y medición de tiempos pendientes.
+
 - Interfaz con estado visible.
 - Inicio, detención, cancelación y revisión.
 - Adaptador de captura de Windows.
