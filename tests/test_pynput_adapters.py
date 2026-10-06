@@ -11,6 +11,7 @@ from pynput import keyboard
 
 from typeless.adapters.pynput_keyboard import (
     PynputGlobalHotkey,
+    PynputKeyboardCapture,
     PynputTextInjector,
     key_to_event,
 )
@@ -45,6 +46,15 @@ class PynputAdapterTests(unittest.TestCase):
         )
 
         self.assertIsNone(event)
+
+    def test_injected_key_is_not_added_to_capture_queue(self) -> None:
+        capture = PynputKeyboardCapture()
+        event_queue = SimpleQueue()
+        capture._event_queue = event_queue
+
+        capture._on_press(keyboard.KeyCode.from_char("x"), injected=True)
+
+        self.assertTrue(event_queue.empty())
 
     def test_supported_special_keys_are_normalized(self) -> None:
         self.assertEqual(InputKind.NEWLINE, key_to_event(keyboard.Key.enter, set()).kind)
