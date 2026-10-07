@@ -27,19 +27,6 @@ _BLOCKING_MODIFIERS = {
     keyboard.Key.cmd_r,
 }
 
-_HOTKEY_CTRL_KEYS = {
-    keyboard.Key.ctrl,
-    keyboard.Key.ctrl_l,
-    keyboard.Key.ctrl_r,
-}
-
-_HOTKEY_ALT_KEYS = {
-    keyboard.Key.alt,
-    keyboard.Key.alt_l,
-    keyboard.Key.alt_r,
-}
-
-
 def key_to_event(key: Any, modifiers: set[Any]) -> InputEvent | None:
     """Convierte una tecla física admitida en un evento de dominio."""
     if modifiers:
@@ -196,8 +183,13 @@ class PynputTextInjector:
 class PynputGlobalHotkey:
     """Mantiene un único atajo activo mientras la aplicación está abierta."""
 
-    def __init__(self, shortcut: str = "Ctrl+Alt+T") -> None:
+    def __init__(
+        self,
+        shortcut: str = "Ctrl+Alt+T",
+        pynput_shortcut: str = "<ctrl>+<alt>+t",
+    ) -> None:
         self._shortcut = shortcut
+        self._hotkey_keys = frozenset(keyboard.HotKey.parse(pynput_shortcut))
         self._listener: keyboard.Listener | None = None
         self._worker: Thread | None = None
         self._queue: SimpleQueue[bool | object] | None = None
@@ -256,45 +248,31 @@ class PynputGlobalHotkey:
     def _on_press(self, key: Any, injected: bool = False) -> None:
         if injected:
             return
+        listener = self._listener
+        if listener is None:
+            return
+        canonical_key = listener.canonical(key)
         with self._lock:
-            self._pressed.add(key)
-            if self._shortcut_is_pressed():
+            self._pressed.add(canonical_key)
+            if self._hotkey_keys.issubset(self._pressed):
                 self._armed = True
 
     def _on_release(self, key: Any, injected: bool = False) -> None:
         if injected:
             return
+        listener = self._listener
+        if listener is None:
+            return
+        canonical_key = listener.canonical(key)
         with self._lock:
-            self._pressed.discard(key)
-            if self._armed and not any(
-                self._is_shortcut_component(pressed_key)
-                for pressed_key in self._pressed
-            ):
+            self._pressed.discard(canonical_key)
+            if self._armed and self._hotkey_keys.isdisjoint(self._pressed):
                 self._armed = False
                 activation_queue = self._queue
             else:
                 activation_queue = None
         if activation_queue is not None:
             activation_queue.put(True)
-
-    def _shortcut_is_pressed(self) -> bool:
-        has_ctrl = any(key in _HOTKEY_CTRL_KEYS for key in self._pressed)
-        has_alt = any(key in _HOTKEY_ALT_KEYS for key in self._pressed)
-        has_t = any(self._is_trigger_key(key) for key in self._pressed)
-        return has_ctrl and has_alt and has_t
-
-    @staticmethod
-    def _is_trigger_key(key: Any) -> bool:
-        character = getattr(key, "char", None)
-        return isinstance(character, str) and character.lower() == "t"
-
-    @classmethod
-    def _is_shortcut_component(cls, key: Any) -> bool:
-        return (
-            key in _HOTKEY_CTRL_KEYS
-            or key in _HOTKEY_ALT_KEYS
-            or cls._is_trigger_key(key)
-        )
 
     def _dispatch_activations(
         self,
