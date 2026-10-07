@@ -3,12 +3,12 @@
 from typeless.adapters.pynput_keyboard import (
     PynputGlobalHotkey,
     PynputKeyboardCapture,
-    PynputTextInjector,
 )
+from typeless.adapters.windows_text import WindowsTextInjector
 
 __all__ = [
     "PynputGlobalHotkey",
     "PynputKeyboardCapture",
-    "PynputTextInjector",
+    "WindowsTextInjector",
 ]
 

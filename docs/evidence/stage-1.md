@@ -22,14 +22,14 @@ terminadas funciones previstas para etapas posteriores.
 | T-02 | Aprobada | Pruebas de caracteres, espacios, Enter, Tab, Backspace, Supr y edición con las cuatro flechas, Inicio y Fin. | — |
 | T-03 | Aprobada | Pruebas de revisión editable y cancelación con descarte del buffer. | — |
 | T-04 | Aprobada | Pruebas de Control Total visible y retorno automático de la selección a Flujo Seguro. | — |
-| T-05 | Parcial | Casos de uso e inyector probados con dobles controlados; el atajo espera la liberación de sus teclas. | Ejecutar el recorrido completo en Bloc de notas. |
+| T-05 | Parcial | Casos de uso, normalización del atajo e inyección Unicode probados con dobles controlados; el atajo espera la liberación de sus teclas. | Repetir el recorrido completo en Bloc de notas. |
 | T-06 | Aprobada | Prueba explícita de descarte de eventos marcados como inyectados y estado `INYECTANDO`. | — |
 | T-07 | Pendiente | La transición es síncrona en el caso de uso. | Medir inicio y detención en Windows y registrar resultados. |
 | T-08 | Parcial | No existen logs de contenido y los errores visibles son genéricos. | Incorporar una comprobación automatizada antes del cierre del MVP. |
 
 ## Verificaciones ejecutadas
 
-- 30 pruebas automatizadas aprobadas en Python 3.12.
+- 32 pruebas automatizadas aprobadas en Python 3.12.
 - Compilación de `src` y `tests` sin errores de sintaxis.
 - Creación y detención reales de los listeners de captura y atajo en Windows.
 - Renderizado real de la ventana en Windows y corrección de contraste para tema oscuro.

@@ -12,24 +12,9 @@ from pynput import keyboard
 from typeless.adapters.pynput_keyboard import (
     PynputGlobalHotkey,
     PynputKeyboardCapture,
-    PynputTextInjector,
     key_to_event,
 )
 from typeless.domain import InputKind
-
-
-class FakeController:
-    def __init__(self) -> None:
-        self.actions: list[tuple[str, object]] = []
-
-    def type(self, text: str) -> None:
-        self.actions.append(("type", text))
-
-    def press(self, key) -> None:
-        self.actions.append(("press", key))
-
-    def release(self, key) -> None:
-        self.actions.append(("release", key))
 
 
 class PynputAdapterTests(unittest.TestCase):
@@ -79,25 +64,6 @@ class PynputAdapterTests(unittest.TestCase):
         )
         self.assertEqual(
             InputKind.CURSOR_END, key_to_event(keyboard.Key.end, set()).kind
-        )
-
-    def test_injector_preserves_newline_and_tab(self) -> None:
-        controller = FakeController()
-        injector = PynputTextInjector(controller)
-
-        injector.inject("a\nb\tc")
-
-        self.assertEqual(
-            [
-                ("type", "a"),
-                ("press", keyboard.Key.enter),
-                ("release", keyboard.Key.enter),
-                ("type", "b"),
-                ("press", keyboard.Key.tab),
-                ("release", keyboard.Key.tab),
-                ("type", "c"),
-            ],
-            controller.actions,
         )
 
     def test_hotkey_activates_only_after_all_its_keys_are_released(self) -> None:

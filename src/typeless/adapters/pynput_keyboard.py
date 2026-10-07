@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from queue import SimpleQueue
 from threading import Lock, Thread, current_thread
+from time import sleep
 from typing import Any
 
 from pynput import keyboard
@@ -154,32 +155,6 @@ class PynputKeyboardCapture:
                 return
 
 
-class PynputTextInjector:
-    """Inserta texto conservando saltos de línea y tabulaciones."""
-
-    def __init__(self, controller: Any | None = None) -> None:
-        self._controller = controller or keyboard.Controller()
-
-    def inject(self, text: str) -> None:
-        chunk: list[str] = []
-        for character in text:
-            if character not in {"\n", "\t"}:
-                chunk.append(character)
-                continue
-
-            self._type_chunk(chunk)
-            key = keyboard.Key.enter if character == "\n" else keyboard.Key.tab
-            self._controller.press(key)
-            self._controller.release(key)
-
-        self._type_chunk(chunk)
-
-    def _type_chunk(self, chunk: list[str]) -> None:
-        if chunk:
-            self._controller.type("".join(chunk))
-            chunk.clear()
-
-
 class PynputGlobalHotkey:
     """Mantiene un único atajo activo mientras la aplicación está abierta."""
 
@@ -187,9 +162,11 @@ class PynputGlobalHotkey:
         self,
         shortcut: str = "Ctrl+Alt+T",
         pynput_shortcut: str = "<ctrl>+<alt>+t",
+        release_delay: float = 0.08,
     ) -> None:
         self._shortcut = shortcut
         self._hotkey_keys = frozenset(keyboard.HotKey.parse(pynput_shortcut))
+        self._release_delay = release_delay
         self._listener: keyboard.Listener | None = None
         self._worker: Thread | None = None
         self._queue: SimpleQueue[bool | object] | None = None
@@ -285,6 +262,8 @@ class PynputGlobalHotkey:
             if item is _QUEUE_STOP:
                 return
             try:
+                if self._release_delay:
+                    sleep(self._release_delay)
                 on_activate()
             except Exception:
                 on_error()

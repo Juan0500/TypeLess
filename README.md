@@ -51,6 +51,10 @@ Flujo de demostración:
 5. Revisar y aprobar el contenido.
 6. Seleccionar Bloc de notas y presionar `Ctrl+Alt+T`.
 
+La inserción utiliza eventos Unicode nativos de Windows para no depender de la
+distribución física del teclado y conserva mayúsculas, símbolos y caracteres
+internacionales.
+
 La primera versión admite caracteres imprimibles y espacios, Enter, Tab,
 Backspace, Supr, las cuatro flechas, Inicio y Fin. Los atajos con Ctrl, Alt o
 la tecla Windows se ignoran durante la construcción del fragmento.

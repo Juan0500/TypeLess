@@ -44,9 +44,14 @@ Atajo configurado
   -> Recuperación del fragmento
   -> Descifrado en memoria
   -> Estado INYECTANDO
-  -> Inserción en la aplicación activa
+  -> Inserción Unicode nativa en la aplicación activa
   -> Estado INACTIVO
 ```
+
+La inserción no traduce el texto mediante la distribución del teclado. En
+Windows utiliza `SendInput` con eventos Unicode y reserva las teclas virtuales
+para Enter y Tab. El envío se divide en bloques ordenados para evitar pérdida de
+eventos en la aplicación destino.
 
 ## Reglas de concurrencia
 
