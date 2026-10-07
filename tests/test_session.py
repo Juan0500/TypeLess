@@ -67,6 +67,25 @@ class CaptureSessionTests(unittest.TestCase):
 
         self.assertEqual("ab\nd!", session.stop_capture())
 
+    def test_vertical_movement_inserts_text_on_previous_line(self) -> None:
+        session = CaptureSession()
+        session.start_capture()
+        for character in "<html>":
+            session.record_character(character)
+        session.record_newline()
+        session.record_newline()
+        for character in "</html>":
+            session.record_character(character)
+
+        session.move_cursor_up()
+        for character in "<title>Ejemplo de WEB</title>":
+            session.record_character(character)
+
+        self.assertEqual(
+            "<html>\n<title>Ejemplo de WEB</title>\n</html>",
+            session.stop_capture(),
+        )
+
     def test_text_cannot_be_recorded_while_idle(self) -> None:
         session = CaptureSession()
 

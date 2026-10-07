@@ -182,6 +182,10 @@ class TypeLessApplication:
                 self._session.move_cursor_left()
             elif event.kind is InputKind.CURSOR_RIGHT:
                 self._session.move_cursor_right()
+            elif event.kind is InputKind.CURSOR_UP:
+                self._session.move_cursor_up()
+            elif event.kind is InputKind.CURSOR_DOWN:
+                self._session.move_cursor_down()
             elif event.kind is InputKind.CURSOR_HOME:
                 self._session.move_cursor_home()
             elif event.kind is InputKind.CURSOR_END:

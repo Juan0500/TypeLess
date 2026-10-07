@@ -43,6 +43,7 @@ class CaptureSession:
     state: SessionState = SessionState.IDLE
     _buffer: list[str] = field(default_factory=list, repr=False)
     _cursor: int = field(default=0, repr=False)
+    _preferred_column: int | None = field(default=None, repr=False)
 
     @property
     def text(self) -> str:
@@ -61,6 +62,7 @@ class CaptureSession:
         self._require_state(SessionState.IDLE)
         self._buffer.clear()
         self._cursor = 0
+        self._preferred_column = None
         self.state = (
             SessionState.CAPTURING_SAFE
             if mode is CaptureMode.SAFE
@@ -87,26 +89,58 @@ class CaptureSession:
         if self._cursor > 0:
             self._cursor -= 1
             del self._buffer[self._cursor]
+        self._preferred_column = None
 
     def record_delete(self) -> None:
         """Elimina el carácter situado a la derecha del cursor."""
         self._require_capturing()
         if self._cursor < len(self._buffer):
             del self._buffer[self._cursor]
+        self._preferred_column = None
 
     def move_cursor_left(self) -> None:
         self._require_capturing()
         self._cursor = max(0, self._cursor - 1)
+        self._preferred_column = None
 
     def move_cursor_right(self) -> None:
         self._require_capturing()
         self._cursor = min(len(self._buffer), self._cursor + 1)
+        self._preferred_column = None
+
+    def move_cursor_up(self) -> None:
+        """Mueve el cursor una línea lógica hacia arriba."""
+        self._require_capturing()
+        current_start = self._line_start(self._cursor)
+        if current_start == 0:
+            return
+
+        column = self._vertical_column(current_start)
+        previous_end = current_start - 1
+        previous_start = self._line_start(previous_end)
+        previous_length = previous_end - previous_start
+        self._cursor = previous_start + min(column, previous_length)
+
+    def move_cursor_down(self) -> None:
+        """Mueve el cursor una línea lógica hacia abajo."""
+        self._require_capturing()
+        current_start = self._line_start(self._cursor)
+        current_end = self._line_end(self._cursor)
+        if current_end == len(self._buffer):
+            return
+
+        column = self._vertical_column(current_start)
+        next_start = current_end + 1
+        next_end = self._line_end(next_start)
+        next_length = next_end - next_start
+        self._cursor = next_start + min(column, next_length)
 
     def move_cursor_home(self) -> None:
         """Mueve el cursor al inicio de la línea actual."""
         self._require_capturing()
         preceding_text = "".join(self._buffer[: self._cursor])
         self._cursor = preceding_text.rfind("\n") + 1
+        self._preferred_column = None
 
     def move_cursor_end(self) -> None:
         """Mueve el cursor al final de la línea actual."""
@@ -115,6 +149,7 @@ class CaptureSession:
             self._cursor = self._buffer.index("\n", self._cursor)
         except ValueError:
             self._cursor = len(self._buffer)
+        self._preferred_column = None
 
     def stop_capture(self) -> str:
         """Finaliza la captura y abre la revisión del texto resultante."""
@@ -136,6 +171,7 @@ class CaptureSession:
         self._require_state(SessionState.REVIEWING)
         self._buffer = list(text)
         self._cursor = len(self._buffer)
+        self._preferred_column = None
 
     def cancel(self) -> None:
         """Cancela una captura o revisión sin producir un fragmento."""
@@ -158,6 +194,7 @@ class CaptureSession:
         """Entra en un estado controlado de error y elimina el buffer volátil."""
         self._buffer.clear()
         self._cursor = 0
+        self._preferred_column = None
         self.state = SessionState.ERROR
 
     def reset_error(self) -> None:
@@ -167,11 +204,28 @@ class CaptureSession:
     def _return_to_idle(self) -> None:
         self._buffer.clear()
         self._cursor = 0
+        self._preferred_column = None
         self.state = SessionState.IDLE
 
     def _insert(self, text: str) -> None:
         self._buffer.insert(self._cursor, text)
         self._cursor += 1
+        self._preferred_column = None
+
+    def _vertical_column(self, line_start: int) -> int:
+        if self._preferred_column is None:
+            self._preferred_column = self._cursor - line_start
+        return self._preferred_column
+
+    def _line_start(self, position: int) -> int:
+        preceding_text = "".join(self._buffer[:position])
+        return preceding_text.rfind("\n") + 1
+
+    def _line_end(self, position: int) -> int:
+        try:
+            return self._buffer.index("\n", position)
+        except ValueError:
+            return len(self._buffer)
 
     def _require_capturing(self) -> None:
         if not self.is_capturing:

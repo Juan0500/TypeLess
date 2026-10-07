@@ -19,7 +19,7 @@ terminadas funciones previstas para etapas posteriores.
 | Prueba | Estado | Evidencia actual | Pendiente |
 |---|---|---|---|
 | T-01 | Aprobada | Pruebas de sesión e interfaz para estado inicial, inicio explícito y controles visibles. | — |
-| T-02 | Aprobada | Pruebas de caracteres, Enter, Tab, Backspace, Supr y edición horizontal con flechas, Inicio y Fin. | — |
+| T-02 | Aprobada | Pruebas de caracteres, espacios, Enter, Tab, Backspace, Supr y edición con las cuatro flechas, Inicio y Fin. | — |
 | T-03 | Aprobada | Pruebas de revisión editable y cancelación con descarte del buffer. | — |
 | T-04 | Aprobada | Pruebas de Control Total visible y retorno automático de la selección a Flujo Seguro. | — |
 | T-05 | Parcial | Casos de uso e inyector probados con dobles controlados; el atajo espera la liberación de sus teclas. | Ejecutar el recorrido completo en Bloc de notas. |
@@ -29,7 +29,7 @@ terminadas funciones previstas para etapas posteriores.
 
 ## Verificaciones ejecutadas
 
-- 28 pruebas automatizadas aprobadas en Python 3.12.
+- 30 pruebas automatizadas aprobadas en Python 3.12.
 - Compilación de `src` y `tests` sin errores de sintaxis.
 - Creación y detención reales de los listeners de captura y atajo en Windows.
 - Renderizado real de la ventana en Windows y corrección de contraste para tema oscuro.

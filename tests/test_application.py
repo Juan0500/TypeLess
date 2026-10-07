@@ -92,6 +92,20 @@ class TypeLessApplicationTests(unittest.TestCase):
 
         self.assertEqual("abc", self.application.snapshot.current_text)
 
+    def test_vertical_cursor_events_reconstruct_edited_lines(self) -> None:
+        self.application.start_capture()
+        for character in "a":
+            self.capture.emit(InputEvent.character(character))
+        self.capture.emit(InputEvent(InputKind.NEWLINE))
+        self.capture.emit(InputEvent(InputKind.NEWLINE))
+        self.capture.emit(InputEvent.character("c"))
+        self.capture.emit(InputEvent(InputKind.CURSOR_UP))
+        self.capture.emit(InputEvent.character("b"))
+
+        self.application.stop_capture()
+
+        self.assertEqual("a\nb\nc", self.application.snapshot.current_text)
+
     def test_reviewed_text_is_kept_in_memory(self) -> None:
         self.application.start_capture()
         self.capture.emit(InputEvent.character("a"))

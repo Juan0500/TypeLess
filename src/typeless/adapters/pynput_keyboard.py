@@ -50,12 +50,18 @@ def key_to_event(key: Any, modifiers: set[Any]) -> InputEvent | None:
         return InputEvent(InputKind.TAB)
     if key is keyboard.Key.backspace:
         return InputEvent(InputKind.BACKSPACE)
+    if key is keyboard.Key.space:
+        return InputEvent.character(" ")
     if key is keyboard.Key.delete:
         return InputEvent(InputKind.DELETE)
     if key is keyboard.Key.left:
         return InputEvent(InputKind.CURSOR_LEFT)
     if key is keyboard.Key.right:
         return InputEvent(InputKind.CURSOR_RIGHT)
+    if key is keyboard.Key.up:
+        return InputEvent(InputKind.CURSOR_UP)
+    if key is keyboard.Key.down:
+        return InputEvent(InputKind.CURSOR_DOWN)
     if key is keyboard.Key.home:
         return InputEvent(InputKind.CURSOR_HOME)
     if key is keyboard.Key.end:

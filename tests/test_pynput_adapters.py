@@ -57,6 +57,7 @@ class PynputAdapterTests(unittest.TestCase):
         self.assertTrue(event_queue.empty())
 
     def test_supported_special_keys_are_normalized(self) -> None:
+        self.assertEqual(" ", key_to_event(keyboard.Key.space, set()).value)
         self.assertEqual(InputKind.NEWLINE, key_to_event(keyboard.Key.enter, set()).kind)
         self.assertEqual(InputKind.TAB, key_to_event(keyboard.Key.tab, set()).kind)
         self.assertEqual(
@@ -68,6 +69,10 @@ class PynputAdapterTests(unittest.TestCase):
         )
         self.assertEqual(
             InputKind.CURSOR_RIGHT, key_to_event(keyboard.Key.right, set()).kind
+        )
+        self.assertEqual(InputKind.CURSOR_UP, key_to_event(keyboard.Key.up, set()).kind)
+        self.assertEqual(
+            InputKind.CURSOR_DOWN, key_to_event(keyboard.Key.down, set()).kind
         )
         self.assertEqual(
             InputKind.CURSOR_HOME, key_to_event(keyboard.Key.home, set()).kind

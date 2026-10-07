@@ -12,6 +12,8 @@ class InputKind(Enum):
     DELETE = auto()
     CURSOR_LEFT = auto()
     CURSOR_RIGHT = auto()
+    CURSOR_UP = auto()
+    CURSOR_DOWN = auto()
     CURSOR_HOME = auto()
     CURSOR_END = auto()
 
