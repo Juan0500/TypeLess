@@ -42,6 +42,7 @@ class CaptureSession:
 
     state: SessionState = SessionState.IDLE
     _buffer: list[str] = field(default_factory=list, repr=False)
+    _cursor: int = field(default=0, repr=False)
 
     @property
     def text(self) -> str:
@@ -59,6 +60,7 @@ class CaptureSession:
         """Inicia una captura nueva y descarta cualquier buffer anterior."""
         self._require_state(SessionState.IDLE)
         self._buffer.clear()
+        self._cursor = 0
         self.state = (
             SessionState.CAPTURING_SAFE
             if mode is CaptureMode.SAFE
@@ -70,20 +72,49 @@ class CaptureSession:
         self._require_capturing()
         if len(character) != 1 or not character.isprintable():
             raise ValueError("Se requiere un único carácter imprimible.")
-        self._buffer.append(character)
+        self._insert(character)
 
     def record_newline(self) -> None:
         self._require_capturing()
-        self._buffer.append("\n")
+        self._insert("\n")
 
     def record_tab(self) -> None:
         self._require_capturing()
-        self._buffer.append("\t")
+        self._insert("\t")
 
     def record_backspace(self) -> None:
         self._require_capturing()
-        if self._buffer:
-            self._buffer.pop()
+        if self._cursor > 0:
+            self._cursor -= 1
+            del self._buffer[self._cursor]
+
+    def record_delete(self) -> None:
+        """Elimina el carácter situado a la derecha del cursor."""
+        self._require_capturing()
+        if self._cursor < len(self._buffer):
+            del self._buffer[self._cursor]
+
+    def move_cursor_left(self) -> None:
+        self._require_capturing()
+        self._cursor = max(0, self._cursor - 1)
+
+    def move_cursor_right(self) -> None:
+        self._require_capturing()
+        self._cursor = min(len(self._buffer), self._cursor + 1)
+
+    def move_cursor_home(self) -> None:
+        """Mueve el cursor al inicio de la línea actual."""
+        self._require_capturing()
+        preceding_text = "".join(self._buffer[: self._cursor])
+        self._cursor = preceding_text.rfind("\n") + 1
+
+    def move_cursor_end(self) -> None:
+        """Mueve el cursor al final de la línea actual."""
+        self._require_capturing()
+        try:
+            self._cursor = self._buffer.index("\n", self._cursor)
+        except ValueError:
+            self._cursor = len(self._buffer)
 
     def stop_capture(self) -> str:
         """Finaliza la captura y abre la revisión del texto resultante."""
@@ -104,6 +135,7 @@ class CaptureSession:
         """Sustituye el contenido durante la revisión previa."""
         self._require_state(SessionState.REVIEWING)
         self._buffer = list(text)
+        self._cursor = len(self._buffer)
 
     def cancel(self) -> None:
         """Cancela una captura o revisión sin producir un fragmento."""
@@ -125,6 +157,7 @@ class CaptureSession:
     def fail(self) -> None:
         """Entra en un estado controlado de error y elimina el buffer volátil."""
         self._buffer.clear()
+        self._cursor = 0
         self.state = SessionState.ERROR
 
     def reset_error(self) -> None:
@@ -133,7 +166,12 @@ class CaptureSession:
 
     def _return_to_idle(self) -> None:
         self._buffer.clear()
+        self._cursor = 0
         self.state = SessionState.IDLE
+
+    def _insert(self, text: str) -> None:
+        self._buffer.insert(self._cursor, text)
+        self._cursor += 1
 
     def _require_capturing(self) -> None:
         if not self.is_capturing:

@@ -62,6 +62,19 @@ class PynputAdapterTests(unittest.TestCase):
         self.assertEqual(
             InputKind.BACKSPACE, key_to_event(keyboard.Key.backspace, set()).kind
         )
+        self.assertEqual(InputKind.DELETE, key_to_event(keyboard.Key.delete, set()).kind)
+        self.assertEqual(
+            InputKind.CURSOR_LEFT, key_to_event(keyboard.Key.left, set()).kind
+        )
+        self.assertEqual(
+            InputKind.CURSOR_RIGHT, key_to_event(keyboard.Key.right, set()).kind
+        )
+        self.assertEqual(
+            InputKind.CURSOR_HOME, key_to_event(keyboard.Key.home, set()).kind
+        )
+        self.assertEqual(
+            InputKind.CURSOR_END, key_to_event(keyboard.Key.end, set()).kind
+        )
 
     def test_injector_preserves_newline_and_tab(self) -> None:
         controller = FakeController()

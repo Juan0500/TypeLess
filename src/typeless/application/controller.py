@@ -176,6 +176,16 @@ class TypeLessApplication:
                 self._session.record_tab()
             elif event.kind is InputKind.BACKSPACE:
                 self._session.record_backspace()
+            elif event.kind is InputKind.DELETE:
+                self._session.record_delete()
+            elif event.kind is InputKind.CURSOR_LEFT:
+                self._session.move_cursor_left()
+            elif event.kind is InputKind.CURSOR_RIGHT:
+                self._session.move_cursor_right()
+            elif event.kind is InputKind.CURSOR_HOME:
+                self._session.move_cursor_home()
+            elif event.kind is InputKind.CURSOR_END:
+                self._session.move_cursor_end()
         self._notify()
 
     def _handle_capture_error(self) -> None:

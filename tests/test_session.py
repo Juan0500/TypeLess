@@ -38,6 +38,35 @@ class CaptureSessionTests(unittest.TestCase):
         self.assertEqual("ab\tx\n", session.stop_capture())
         self.assertEqual(SessionState.REVIEWING, session.state)
 
+    def test_horizontal_movement_inserts_text_at_cursor_position(self) -> None:
+        session = CaptureSession()
+        session.start_capture()
+        for character in "<div></div>":
+            session.record_character(character)
+        for _ in "></div>":
+            session.move_cursor_left()
+
+        for character in ' class="col-4"':
+            session.record_character(character)
+
+        self.assertEqual('<div class="col-4"></div>', session.stop_capture())
+
+    def test_home_end_and_delete_follow_current_line(self) -> None:
+        session = CaptureSession()
+        session.start_capture()
+        for character in "ab":
+            session.record_character(character)
+        session.record_newline()
+        for character in "cd":
+            session.record_character(character)
+
+        session.move_cursor_home()
+        session.record_delete()
+        session.move_cursor_end()
+        session.record_character("!")
+
+        self.assertEqual("ab\nd!", session.stop_capture())
+
     def test_text_cannot_be_recorded_while_idle(self) -> None:
         session = CaptureSession()
 

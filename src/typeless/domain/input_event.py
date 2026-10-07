@@ -9,6 +9,11 @@ class InputKind(Enum):
     NEWLINE = auto()
     TAB = auto()
     BACKSPACE = auto()
+    DELETE = auto()
+    CURSOR_LEFT = auto()
+    CURSOR_RIGHT = auto()
+    CURSOR_HOME = auto()
+    CURSOR_END = auto()
 
 
 @dataclass(frozen=True, slots=True)

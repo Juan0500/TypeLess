@@ -51,7 +51,14 @@ Flujo de demostración:
 5. Revisar y aprobar el contenido.
 6. Seleccionar Bloc de notas y presionar `Ctrl+Alt+T`.
 
-La primera versión admite caracteres imprimibles, Enter, Tab y Backspace. Los atajos con Ctrl, Alt o la tecla Windows se ignoran durante la construcción del fragmento.
+La primera versión admite caracteres imprimibles, Enter, Tab, Backspace, Supr,
+las flechas izquierda y derecha, Inicio y Fin. Los atajos con Ctrl, Alt o la
+tecla Windows se ignoran durante la construcción del fragmento.
+
+El prototipo todavía no reconstruye movimientos verticales, selecciones,
+clics del mouse, pegado desde el portapapeles ni texto generado por el
+autocompletado del editor. Esos casos deben evitarse durante la demostración de
+esta etapa.
 
 ## Pruebas
 

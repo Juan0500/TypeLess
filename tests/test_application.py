@@ -7,7 +7,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from typeless.application import TypeLessApplication
-from typeless.domain import CaptureMode, CaptureSession, InputEvent, SessionState
+from typeless.domain import (
+    CaptureMode,
+    CaptureSession,
+    InputEvent,
+    InputKind,
+    SessionState,
+)
 
 
 class FakeCapture:
@@ -74,6 +80,17 @@ class TypeLessApplicationTests(unittest.TestCase):
 
         self.assertEqual(SessionState.REVIEWING, self.application.snapshot.state)
         self.assertEqual("ab", self.application.snapshot.current_text)
+
+    def test_cursor_events_reconstruct_edited_text(self) -> None:
+        self.application.start_capture()
+        self.capture.emit(InputEvent.character("a"))
+        self.capture.emit(InputEvent.character("c"))
+        self.capture.emit(InputEvent(InputKind.CURSOR_LEFT))
+        self.capture.emit(InputEvent.character("b"))
+
+        self.application.stop_capture()
+
+        self.assertEqual("abc", self.application.snapshot.current_text)
 
     def test_reviewed_text_is_kept_in_memory(self) -> None:
         self.application.start_capture()

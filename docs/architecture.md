@@ -61,9 +61,13 @@ Atajo configurado
 - Caracteres imprimibles.
 - Enter, representado como salto de línea.
 - Tab, representado como tabulación.
-- Backspace, aplicado sobre el buffer normalizado.
+- Backspace y Supr, aplicados respecto de la posición reconstruida del cursor.
+- Flechas izquierda y derecha, Inicio y Fin para edición horizontal.
 
-Quedan fuera de la primera versión: selección con mouse, movimiento del cursor, Delete, autocompletado del IDE y reconstrucción automática del texto pegado desde el portapapeles. Los escenarios de evaluación deben respetar esta restricción.
+Quedan fuera de la primera versión: selección con teclado o mouse, clics para
+reposicionar el cursor, movimiento vertical, autocompletado del IDE y
+reconstrucción automática del texto pegado desde el portapapeles. Los
+escenarios de evaluación deben respetar esta restricción.
 
 ## Límites de plataforma
 
