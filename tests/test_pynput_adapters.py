@@ -10,7 +10,6 @@ sys.path.insert(0, str(PROJECT_ROOT / "src"))
 from pynput import keyboard
 
 from typeless.adapters.pynput_keyboard import (
-    PynputGlobalHotkey,
     PynputKeyboardCapture,
     key_to_event,
 )
@@ -65,28 +64,6 @@ class PynputAdapterTests(unittest.TestCase):
         self.assertEqual(
             InputKind.CURSOR_END, key_to_event(keyboard.Key.end, set()).kind
         )
-
-    def test_hotkey_activates_only_after_all_its_keys_are_released(self) -> None:
-        hotkey = PynputGlobalHotkey()
-        activation_queue = SimpleQueue()
-        hotkey._queue = activation_queue
-        listener = keyboard.Listener()
-        hotkey._listener = listener
-
-        hotkey._on_press(keyboard.Key.ctrl_l)
-        hotkey._on_press(keyboard.Key.alt_l)
-        hotkey._on_press(keyboard.KeyCode.from_char("T"))
-        hotkey._on_release(keyboard.KeyCode.from_char("T"))
-        hotkey._on_release(keyboard.Key.ctrl_l)
-
-        self.assertTrue(activation_queue.empty())
-
-        hotkey._on_release(keyboard.Key.alt_l)
-
-        self.assertTrue(activation_queue.get_nowait())
-        hotkey._listener = None
-        listener.stop()
-
 
 if __name__ == "__main__":
     unittest.main()

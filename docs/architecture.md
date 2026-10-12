@@ -53,6 +53,11 @@ Windows utiliza `SendInput` con eventos Unicode y reserva las teclas virtuales
 para Enter y Tab. El envío se divide en bloques ordenados para evitar pérdida de
 eventos en la aplicación destino.
 
+El atajo se reserva mediante `RegisterHotKey` en un hilo con cola de mensajes.
+Antes de insertar, el adaptador espera que Ctrl, Alt y T estén físicamente
+liberadas. El registro exclusivo impide que dos instancias nuevas respondan a
+la misma combinación.
+
 ## Reglas de concurrencia
 
 - El callback de captura no ejecutará operaciones de interfaz, filtrado o persistencia.

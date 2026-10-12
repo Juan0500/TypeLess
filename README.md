@@ -55,6 +55,9 @@ La inserción utiliza eventos Unicode nativos de Windows para no depender de la
 distribución física del teclado y conserva mayúsculas, símbolos y caracteres
 internacionales.
 
+`Ctrl+Alt+T` se registra como atajo global nativo. Windows permite que una sola
+instancia sea propietaria de la combinación, evitando inyecciones simultáneas.
+
 La primera versión admite caracteres imprimibles y espacios, Enter, Tab,
 Backspace, Supr, las cuatro flechas, Inicio y Fin. Los atajos con Ctrl, Alt o
 la tecla Windows se ignoran durante la construcción del fragmento.

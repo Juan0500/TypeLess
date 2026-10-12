@@ -3,8 +3,8 @@ import sys
 from PySide6.QtWidgets import QApplication
 
 from typeless.adapters import (
-    PynputGlobalHotkey,
     PynputKeyboardCapture,
+    WindowsGlobalHotkey,
     WindowsTextInjector,
 )
 from typeless.application import TypeLessApplication
@@ -21,7 +21,7 @@ def main() -> int:
         session=CaptureSession(),
         capture=PynputKeyboardCapture(),
         injector=WindowsTextInjector(),
-        hotkey=PynputGlobalHotkey(),
+        hotkey=WindowsGlobalHotkey(),
     )
     window = MainWindow(application)
     window.show()

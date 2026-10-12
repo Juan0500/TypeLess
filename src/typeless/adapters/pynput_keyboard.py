@@ -4,12 +4,11 @@ from __future__ import annotations
 
 from queue import SimpleQueue
 from threading import Lock, Thread, current_thread
-from time import sleep
 from typing import Any
 
 from pynput import keyboard
 
-from typeless.application.ports import ActionHandler, ErrorHandler, EventHandler
+from typeless.application.ports import ErrorHandler, EventHandler
 from typeless.domain import InputEvent, InputKind
 
 
@@ -153,118 +152,4 @@ class PynputKeyboardCapture:
                     listener.stop()
                 on_error()
                 return
-
-
-class PynputGlobalHotkey:
-    """Mantiene un único atajo activo mientras la aplicación está abierta."""
-
-    def __init__(
-        self,
-        shortcut: str = "Ctrl+Alt+T",
-        pynput_shortcut: str = "<ctrl>+<alt>+t",
-        release_delay: float = 0.08,
-    ) -> None:
-        self._shortcut = shortcut
-        self._hotkey_keys = frozenset(keyboard.HotKey.parse(pynput_shortcut))
-        self._release_delay = release_delay
-        self._listener: keyboard.Listener | None = None
-        self._worker: Thread | None = None
-        self._queue: SimpleQueue[bool | object] | None = None
-        self._pressed: set[Any] = set()
-        self._armed = False
-        self._lock = Lock()
-
-    @property
-    def shortcut(self) -> str:
-        return self._shortcut
-
-    def start(self, on_activate: ActionHandler, on_error: ErrorHandler) -> None:
-        with self._lock:
-            if self._listener is not None:
-                return
-            activation_queue: SimpleQueue[bool | object] = SimpleQueue()
-            self._queue = activation_queue
-            self._pressed.clear()
-            self._armed = False
-            self._worker = Thread(
-                target=self._dispatch_activations,
-                args=(activation_queue, on_activate, on_error),
-                name="typeless-hotkey-dispatch",
-                daemon=True,
-            )
-            self._listener = keyboard.Listener(
-                on_press=self._on_press,
-                on_release=self._on_release,
-                suppress=False,
-            )
-            worker = self._worker
-            listener = self._listener
-
-        worker.start()
-        listener.start()
-
-    def stop(self) -> None:
-        with self._lock:
-            listener = self._listener
-            worker = self._worker
-            activation_queue = self._queue
-            self._listener = None
-            self._worker = None
-            self._queue = None
-            self._pressed.clear()
-            self._armed = False
-
-        if listener is not None:
-            listener.stop()
-            listener.join(timeout=2)
-        if activation_queue is not None:
-            activation_queue.put(_QUEUE_STOP)
-        if worker is not None and worker is not current_thread():
-            worker.join(timeout=2)
-
-    def _on_press(self, key: Any, injected: bool = False) -> None:
-        if injected:
-            return
-        listener = self._listener
-        if listener is None:
-            return
-        canonical_key = listener.canonical(key)
-        with self._lock:
-            self._pressed.add(canonical_key)
-            if self._hotkey_keys.issubset(self._pressed):
-                self._armed = True
-
-    def _on_release(self, key: Any, injected: bool = False) -> None:
-        if injected:
-            return
-        listener = self._listener
-        if listener is None:
-            return
-        canonical_key = listener.canonical(key)
-        with self._lock:
-            self._pressed.discard(canonical_key)
-            if self._armed and self._hotkey_keys.isdisjoint(self._pressed):
-                self._armed = False
-                activation_queue = self._queue
-            else:
-                activation_queue = None
-        if activation_queue is not None:
-            activation_queue.put(True)
-
-    def _dispatch_activations(
-        self,
-        activation_queue: SimpleQueue[bool | object],
-        on_activate: ActionHandler,
-        on_error: ErrorHandler,
-    ) -> None:
-        while True:
-            item = activation_queue.get()
-            if item is _QUEUE_STOP:
-                return
-            try:
-                if self._release_delay:
-                    sleep(self._release_delay)
-                on_activate()
-            except Exception:
-                on_error()
 
