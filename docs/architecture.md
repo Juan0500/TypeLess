@@ -44,20 +44,20 @@ Atajo configurado
   -> Recuperación del fragmento
   -> Descifrado en memoria
   -> Estado INYECTANDO
-  -> Inserción Unicode nativa en la aplicación activa
+  -> Inserción nativa en la aplicación activa
   -> Estado INACTIVO
 ```
 
-La inserción no traduce el texto mediante la distribución del teclado. En
-Windows utiliza `SendInput` con eventos Unicode y reserva las teclas virtuales
-para Enter y Tab. El envío predeterminado procesa un carácter por bloque con
-una pausa breve para evitar pérdida de eventos en aplicaciones con procesamiento
-de entrada más lento, como Bloc de notas.
+En Windows, la inserción consulta la distribución activa con `VkKeyScanExW` y
+utiliza `SendInput` para reproducir cada pulsación con sus modificadores. Los
+caracteres sin traducción directa se envían como Unicode. Enter y Tab conservan
+sus teclas virtuales y cada operación incluye una pausa breve para evitar pérdida
+de eventos en aplicaciones con procesamiento de entrada más lento.
 
-El atajo se reserva mediante `RegisterHotKey` en un hilo con cola de mensajes.
-Antes de insertar, el adaptador espera que Ctrl, Alt y T estén físicamente
-liberadas. El registro exclusivo impide que dos instancias nuevas respondan a
-la misma combinación.
+El atajo `F8` se reserva mediante `RegisterHotKey` en un hilo con cola de
+mensajes. Antes de insertar, el adaptador espera que la tecla esté físicamente
+liberada. El registro exclusivo impide que dos instancias nuevas respondan al
+mismo atajo.
 
 ## Reglas de concurrencia
 

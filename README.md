@@ -13,7 +13,7 @@ El sistema se diseña con privacidad por defecto:
 
 ## Estado del proyecto
 
-La línea base técnica comenzó el 3 de octubre de 2026. La rama de desarrollo de la primera demostración incorpora el modelo de sesión, los casos de uso en memoria, una interfaz PySide6 y adaptadores de captura, atajo e inyección mediante `pynput`. La persistencia continúa deshabilitada.
+La línea base técnica comenzó el 3 de octubre de 2026. La rama de desarrollo de la primera demostración incorpora el modelo de sesión, los casos de uso en memoria, una interfaz PySide6, captura mediante `pynput` y adaptadores nativos de Windows para el atajo y la inserción. La persistencia continúa deshabilitada.
 
 ## Alcance del primer prototipo demostrable
 
@@ -51,10 +51,10 @@ Flujo de demostración:
 5. Revisar y aprobar el contenido.
 6. Seleccionar Bloc de notas y presionar `F8`.
 
-La inserción utiliza eventos Unicode nativos de Windows para no depender de la
-distribución física del teclado y conserva mayúsculas, símbolos y caracteres
-internacionales. Los caracteres se envían de forma secuencial con una pausa
-mínima para mantener compatibilidad con Bloc de notas.
+La inserción traduce cada carácter a una pulsación válida para la distribución
+activa mediante la API de Windows. Cuando un carácter no tiene una combinación
+directa, utiliza un evento Unicode como respaldo. Los eventos se envían de forma
+secuencial con una pausa mínima para mantener compatibilidad entre editores.
 
 `F8` se registra como atajo global nativo. Windows permite que una sola
 instancia sea propietaria de la tecla, evitando inyecciones simultáneas.
