@@ -29,7 +29,7 @@ terminadas funciones previstas para etapas posteriores.
 
 ## Verificaciones ejecutadas
 
-- 33 pruebas automatizadas aprobadas en Python 3.12.
+- 34 pruebas automatizadas aprobadas en Python 3.12.
 - Compilación de `src` y `tests` sin errores de sintaxis.
 - Creación y detención reales de los listeners de captura y atajo en Windows.
 - Renderizado real de la ventana en Windows y corrección de contraste para tema oscuro.

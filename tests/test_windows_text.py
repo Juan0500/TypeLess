@@ -29,7 +29,9 @@ class WindowsTextInjectorTests(unittest.TestCase):
 
     def test_injector_preserves_symbols_newline_and_tab(self) -> None:
         sender = FakeWindowsInputSender()
-        injector = WindowsTextInjector(sender, inter_chunk_delay=0)
+        injector = WindowsTextInjector(
+            sender, chunk_size=64, inter_chunk_delay=0
+        )
 
         injector.inject("<h1>¡Hola!</h1>\n\tFin")
 
@@ -39,6 +41,21 @@ class WindowsTextInjectorTests(unittest.TestCase):
                 ("virtual_key", 0x0D),
                 ("virtual_key", 0x09),
                 ("unicode", "Fin"),
+            ],
+            sender.actions,
+        )
+
+    def test_default_injector_sends_one_character_per_batch(self) -> None:
+        sender = FakeWindowsInputSender()
+        injector = WindowsTextInjector(sender, inter_chunk_delay=0)
+
+        injector.inject("<A>")
+
+        self.assertEqual(
+            [
+                ("unicode", "<"),
+                ("unicode", "A"),
+                ("unicode", ">"),
             ],
             sender.actions,
         )

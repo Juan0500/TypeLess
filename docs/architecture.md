@@ -50,8 +50,9 @@ Atajo configurado
 
 La inserción no traduce el texto mediante la distribución del teclado. En
 Windows utiliza `SendInput` con eventos Unicode y reserva las teclas virtuales
-para Enter y Tab. El envío se divide en bloques ordenados para evitar pérdida de
-eventos en la aplicación destino.
+para Enter y Tab. El envío predeterminado procesa un carácter por bloque con
+una pausa breve para evitar pérdida de eventos en aplicaciones con procesamiento
+de entrada más lento, como Bloc de notas.
 
 El atajo se reserva mediante `RegisterHotKey` en un hilo con cola de mensajes.
 Antes de insertar, el adaptador espera que Ctrl, Alt y T estén físicamente

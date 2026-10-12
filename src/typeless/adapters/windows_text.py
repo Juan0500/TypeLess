@@ -137,8 +137,8 @@ class WindowsTextInjector:
     def __init__(
         self,
         sender: WindowsInputSender | None = None,
-        chunk_size: int = 64,
-        inter_chunk_delay: float = 0.004,
+        chunk_size: int = 1,
+        inter_chunk_delay: float = 0.006,
     ) -> None:
         if chunk_size < 1:
             raise ValueError("El tamaño de bloque debe ser positivo.")

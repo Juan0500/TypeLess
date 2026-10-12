@@ -95,7 +95,7 @@ class WindowsGlobalHotkey:
         self,
         shortcut: str = "Ctrl+Alt+T",
         api: HotkeyApi | None = None,
-        release_delay: float = 0.08,
+        release_delay: float = 0.20,
     ) -> None:
         self._shortcut = shortcut
         self._api = api or WindowsHotkeyApi()

@@ -53,7 +53,8 @@ Flujo de demostración:
 
 La inserción utiliza eventos Unicode nativos de Windows para no depender de la
 distribución física del teclado y conserva mayúsculas, símbolos y caracteres
-internacionales.
+internacionales. Los caracteres se envían de forma secuencial con una pausa
+mínima para mantener compatibilidad con Bloc de notas.
 
 `Ctrl+Alt+T` se registra como atajo global nativo. Windows permite que una sola
 instancia sea propietaria de la combinación, evitando inyecciones simultáneas.
