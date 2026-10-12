@@ -17,8 +17,10 @@ class FakeHotkeyApi:
         self.messages: Queue[tuple[int, int, int]] = Queue()
         self.registered = False
         self.unregistered = False
+        self.registered_call: tuple[int, int, int] | None = None
 
     def register_hotkey(self, identifier: int, modifiers: int, key: int) -> bool:
+        self.registered_call = (identifier, modifiers, key)
         self.registered = self.registration_succeeds
         return self.registration_succeeds
 
@@ -53,6 +55,7 @@ class WindowsGlobalHotkeyTests(unittest.TestCase):
 
         self.assertTrue(activated.wait(timeout=1))
         self.assertFalse(failed.is_set())
+        self.assertEqual(api.registered_call, (0x5459, 0x4000, 0x77))
         hotkey.stop()
         self.assertTrue(api.unregistered)
 

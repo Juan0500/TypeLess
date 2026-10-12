@@ -27,7 +27,7 @@ class FakeInjector:
 
 
 class FakeHotkey:
-    shortcut = "Ctrl+Alt+T"
+    shortcut = "F8"
 
     def start(self, on_activate, on_error) -> None:
         self.on_activate = on_activate

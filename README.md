@@ -49,15 +49,15 @@ Flujo de demostración:
 3. Escribir el fragmento en una aplicación compatible.
 4. Volver a TypeLess con el mouse y detener la captura.
 5. Revisar y aprobar el contenido.
-6. Seleccionar Bloc de notas y presionar `Ctrl+Alt+T`.
+6. Seleccionar Bloc de notas y presionar `F8`.
 
 La inserción utiliza eventos Unicode nativos de Windows para no depender de la
 distribución física del teclado y conserva mayúsculas, símbolos y caracteres
 internacionales. Los caracteres se envían de forma secuencial con una pausa
 mínima para mantener compatibilidad con Bloc de notas.
 
-`Ctrl+Alt+T` se registra como atajo global nativo. Windows permite que una sola
-instancia sea propietaria de la combinación, evitando inyecciones simultáneas.
+`F8` se registra como atajo global nativo. Windows permite que una sola
+instancia sea propietaria de la tecla, evitando inyecciones simultáneas.
 
 La primera versión admite caracteres imprimibles y espacios, Enter, Tab,
 Backspace, Supr, las cuatro flechas, Inicio y Fin. Los atajos con Ctrl, Alt o

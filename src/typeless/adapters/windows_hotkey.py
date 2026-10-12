@@ -12,12 +12,8 @@ from typeless.application.ports import ActionHandler, ErrorHandler
 
 
 _HOTKEY_ID = 0x5459
-_MOD_ALT = 0x0001
-_MOD_CONTROL = 0x0002
 _MOD_NOREPEAT = 0x4000
-_VK_CONTROL = 0x11
-_VK_MENU = 0x12
-_VK_T = 0x54
+_VK_F8 = 0x77
 _WM_HOTKEY = 0x0312
 
 
@@ -89,15 +85,14 @@ class WindowsHotkeyApi:
 
 
 class WindowsGlobalHotkey:
-    """Reserva Ctrl+Alt+T y activa la inserción tras liberar sus teclas."""
+    """Reserva F8 y activa la inserción tras liberar la tecla."""
 
     def __init__(
         self,
-        shortcut: str = "Ctrl+Alt+T",
         api: HotkeyApi | None = None,
         release_delay: float = 0.20,
     ) -> None:
-        self._shortcut = shortcut
+        self._shortcut = "F8"
         self._api = api or WindowsHotkeyApi()
         self._release_delay = release_delay
         self._thread: Thread | None = None
@@ -150,10 +145,9 @@ class WindowsGlobalHotkey:
         self, on_activate: ActionHandler, on_error: ErrorHandler
     ) -> None:
         self._thread_id = self._api.get_current_thread_id()
-        modifiers = _MOD_CONTROL | _MOD_ALT | _MOD_NOREPEAT
-        if not self._api.register_hotkey(_HOTKEY_ID, modifiers, _VK_T):
+        if not self._api.register_hotkey(_HOTKEY_ID, _MOD_NOREPEAT, _VK_F8):
             self._startup_error = RuntimeError(
-                "Ctrl+Alt+T ya está ocupado por otra aplicación."
+                "F8 ya está ocupado por otra aplicación."
             )
             self._ready.set()
             return
@@ -181,8 +175,7 @@ class WindowsGlobalHotkey:
             self._api.unregister_hotkey(_HOTKEY_ID)
 
     def _wait_for_release(self) -> bool:
-        monitored_keys = (_VK_CONTROL, _VK_MENU, _VK_T)
-        while any(self._api.is_key_pressed(key) for key in monitored_keys):
+        while self._api.is_key_pressed(_VK_F8):
             if self._stop_requested.wait(timeout=0.01):
                 return False
         return True

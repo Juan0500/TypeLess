@@ -8,7 +8,7 @@ Versión de trabajo: `0.1.0.dev0` en la rama `feat/vertical-slice`.
 
 La rebanada vertical permite iniciar y detener una captura voluntaria, revisar y
 editar el buffer, aprobar un fragmento temporal e iniciar su inserción mediante
-`Ctrl+Alt+T`. El contenido permanece únicamente en memoria.
+`F8`. El contenido permanece únicamente en memoria.
 
 Esta etapa no implementa filtrado preventivo, cifrado, persistencia, CRUD ni
 atajos configurables. La interfaz comunica esa limitación para no presentar como
@@ -46,7 +46,7 @@ personal.
 3. Regresar con el mouse, detener la captura y comparar el buffer normalizado.
 4. Editar una parte, aprobar el fragmento y confirmar que el buffer de revisión
    desaparezca.
-5. Seleccionar Bloc de notas y presionar `Ctrl+Alt+T`; comprobar que el texto se
+5. Seleccionar Bloc de notas y presionar `F8`; comprobar que el texto se
    inserte una sola vez y sin alteraciones.
 6. Repetir una captura con Control Total y confirmar que la siguiente selección
    vuelva automáticamente a Flujo Seguro.
