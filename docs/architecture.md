@@ -48,11 +48,11 @@ Atajo configurado
   -> Estado INACTIVO
 ```
 
-En Windows, la inserción consulta la distribución activa con `VkKeyScanExW` y
-utiliza `SendInput` para reproducir cada pulsación con sus modificadores. Los
-caracteres sin traducción directa se envían como Unicode. Enter y Tab conservan
-sus teclas virtuales y cada operación incluye una pausa breve para evitar pérdida
-de eventos en aplicaciones con procesamiento de entrada más lento.
+En Windows, el adaptador selecciona la estrategia según la aplicación activa.
+Para Bloc de notas localiza el control `RichEditD2DPT` visible e inserta el texto
+en su selección mediante `EM_REPLACESEL`. En las demás aplicaciones utiliza
+`SendInput` con eventos Unicode; Enter y Tab conservan sus teclas virtuales. La
+implementación no modifica ni consulta el portapapeles.
 
 El atajo `F8` se reserva mediante `RegisterHotKey` en un hilo con cola de
 mensajes. Antes de insertar, el adaptador espera que la tecla esté físicamente

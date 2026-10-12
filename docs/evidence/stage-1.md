@@ -22,7 +22,7 @@ terminadas funciones previstas para etapas posteriores.
 | T-02 | Aprobada | Pruebas de caracteres, espacios, Enter, Tab, Backspace, Supr y edición con las cuatro flechas, Inicio y Fin. | — |
 | T-03 | Aprobada | Pruebas de revisión editable y cancelación con descarte del buffer. | — |
 | T-04 | Aprobada | Pruebas de Control Total visible y retorno automático de la selección a Flujo Seguro. | — |
-| T-05 | Parcial | Casos de uso, registro nativo exclusivo del atajo e inserción mediante pulsaciones compatibles con la distribución activa probados con dobles controlados; Unicode queda como respaldo. | Repetir el recorrido completo en Bloc de notas. |
+| T-05 | Parcial | Casos de uso, registro exclusivo del atajo, ruta RichEdit para Bloc de notas y respaldo Unicode probados con dobles controlados. | Repetir el recorrido completo en Bloc de notas. |
 | T-06 | Aprobada | Prueba explícita de descarte de eventos marcados como inyectados y estado `INYECTANDO`. | — |
 | T-07 | Pendiente | La transición es síncrona en el caso de uso. | Medir inicio y detención en Windows y registrar resultados. |
 | T-08 | Parcial | No existen logs de contenido y los errores visibles son genéricos. | Incorporar una comprobación automatizada antes del cierre del MVP. |
@@ -33,7 +33,18 @@ terminadas funciones previstas para etapas posteriores.
 - Compilación de `src` y `tests` sin errores de sintaxis.
 - Creación y detención reales de los listeners de captura y atajo en Windows.
 - Renderizado real de la ventana en Windows y corrección de contraste para tema oscuro.
+- Identificación real del control `RichEditD2DPT` y prueba no destructiva de
+  `EM_REPLACESEL` en Bloc de notas `11.2607.14.0`.
 - Revisión de que el repositorio no contiene contenido capturado, bases de datos ni registros.
+
+## Diagnóstico de compatibilidad
+
+En Bloc de notas `11.2607.14.0`, los paquetes Unicode y la simulación de
+modificadores produjeron resultados variables con símbolos como `<` y `>`. La
+inspección de la ventana confirmó que el editor activo utiliza la clase
+`RichEditD2DPT` y responde a mensajes de texto Win32. La implementación actual
+usa inserción directa y reversible en ese control; su recorrido manual permanece
+pendiente de confirmación.
 
 ## Protocolo manual pendiente
 

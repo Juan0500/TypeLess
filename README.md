@@ -51,10 +51,10 @@ Flujo de demostración:
 5. Revisar y aprobar el contenido.
 6. Seleccionar Bloc de notas y presionar `F8`.
 
-La inserción traduce cada carácter a una pulsación válida para la distribución
-activa mediante la API de Windows. Cuando un carácter no tiene una combinación
-directa, utiliza un evento Unicode como respaldo. Los eventos se envían de forma
-secuencial con una pausa mínima para mantener compatibilidad entre editores.
+En Bloc de notas, la inserción se realiza directamente sobre su control RichEdit
+activo. Esta ruta evita que los símbolos dependientes de Shift se alteren durante
+el procesamiento. Las demás aplicaciones reciben eventos Unicode secuenciales.
+Ninguna de las dos estrategias utiliza el portapapeles.
 
 `F8` se registra como atajo global nativo. Windows permite que una sola
 instancia sea propietaria de la tecla, evitando inyecciones simultáneas.

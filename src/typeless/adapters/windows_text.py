@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import ctypes
 from ctypes import wintypes
-from dataclasses import dataclass
 from time import sleep
 from typing import Protocol
 
@@ -12,18 +11,17 @@ from typing import Protocol
 _INPUT_KEYBOARD = 1
 _KEYEVENTF_KEYUP = 0x0002
 _KEYEVENTF_UNICODE = 0x0004
-_VK_SHIFT = 0x10
-_VK_CONTROL = 0x11
-_VK_MENU = 0x12
-_VK_CAPITAL = 0x14
 _VK_TAB = 0x09
 _VK_RETURN = 0x0D
+_EM_REPLACESEL = 0x00C2
+_SMTO_ABORTIFHUNG = 0x0002
+_NOTEPAD_WINDOW_CLASS = "Notepad"
+_NOTEPAD_EDITOR_CLASSES = ("RichEditD2DPT", "Edit")
 
-_SHIFT_STATE_SHIFT = 0x01
-_SHIFT_STATE_CONTROL = 0x02
-_SHIFT_STATE_ALT = 0x04
-_SUPPORTED_SHIFT_STATE = (
-    _SHIFT_STATE_SHIFT | _SHIFT_STATE_CONTROL | _SHIFT_STATE_ALT
+_EnumWindowsProc = ctypes.WINFUNCTYPE(
+    wintypes.BOOL,
+    wintypes.HWND,
+    wintypes.LPARAM,
 )
 
 
@@ -68,117 +66,136 @@ class _Input(ctypes.Structure):
     _fields_ = [("type", wintypes.DWORD), ("value", _InputValue)]
 
 
-@dataclass(frozen=True, slots=True)
-class CharacterMapping:
-    virtual_key: int
-    shift_state: int
+class NotepadApi(Protocol):
+    def foreground_window(self) -> int: ...
+
+    def class_name(self, window: int) -> str: ...
+
+    def find_visible_child(self, parent: int, class_name: str) -> int | None: ...
+
+    def replace_selection(self, editor: int, text: str) -> None: ...
 
 
-class KeyboardInputApi(Protocol):
-    def map_character(self, character: str) -> CharacterMapping | None: ...
-
-    def caps_lock_active(self) -> bool: ...
-
-    def send(self, inputs: list[_Input]) -> None: ...
+class DirectTextInserter(Protocol):
+    def try_insert(self, text: str) -> bool: ...
 
 
-class WindowsKeyboardInputApi:
-    """Acceso mínimo a la entrada y la distribución activa de Windows."""
+class WindowsNotepadApi:
+    """Localiza el editor activo de Bloc de notas y modifica su selección."""
+
+    def __init__(self) -> None:
+        self._user32 = ctypes.WinDLL("user32", use_last_error=True)
+        self._user32.GetForegroundWindow.restype = wintypes.HWND
+        self._user32.GetClassNameW.argtypes = (
+            wintypes.HWND,
+            wintypes.LPWSTR,
+            ctypes.c_int,
+        )
+        self._user32.GetClassNameW.restype = ctypes.c_int
+        self._user32.EnumChildWindows.argtypes = (
+            wintypes.HWND,
+            _EnumWindowsProc,
+            wintypes.LPARAM,
+        )
+        self._user32.EnumChildWindows.restype = wintypes.BOOL
+        self._user32.IsWindowVisible.argtypes = (wintypes.HWND,)
+        self._user32.IsWindowVisible.restype = wintypes.BOOL
+        self._user32.SendMessageTimeoutW.argtypes = (
+            wintypes.HWND,
+            wintypes.UINT,
+            wintypes.WPARAM,
+            wintypes.LPARAM,
+            wintypes.UINT,
+            wintypes.UINT,
+            ctypes.POINTER(ctypes.c_size_t),
+        )
+        self._user32.SendMessageTimeoutW.restype = ctypes.c_ssize_t
+
+    def foreground_window(self) -> int:
+        return int(self._user32.GetForegroundWindow() or 0)
+
+    def class_name(self, window: int) -> str:
+        buffer = ctypes.create_unicode_buffer(256)
+        self._user32.GetClassNameW(window, buffer, len(buffer))
+        return buffer.value
+
+    def find_visible_child(self, parent: int, class_name: str) -> int | None:
+        found = 0
+
+        @_EnumWindowsProc
+        def visit(window: int, _: int) -> bool:
+            nonlocal found
+            if (
+                self._user32.IsWindowVisible(window)
+                and self.class_name(window) == class_name
+            ):
+                found = int(window)
+                return False
+            return True
+
+        self._user32.EnumChildWindows(parent, visit, 0)
+        return found or None
+
+    def replace_selection(self, editor: int, text: str) -> None:
+        buffer = ctypes.create_unicode_buffer(text)
+        result = ctypes.c_size_t()
+        address = ctypes.cast(buffer, ctypes.c_void_p).value or 0
+        completed = self._user32.SendMessageTimeoutW(
+            editor,
+            _EM_REPLACESEL,
+            1,
+            address,
+            _SMTO_ABORTIFHUNG,
+            1000,
+            ctypes.byref(result),
+        )
+        if not completed:
+            error_code = ctypes.get_last_error()
+            raise OSError(
+                error_code,
+                "Bloc de notas no respondió a la inserción directa.",
+            )
+
+
+class WindowsNotepadTextInserter:
+    """Inserta directamente en RichEdit cuando Bloc de notas tiene el foco."""
+
+    def __init__(self, api: NotepadApi | None = None) -> None:
+        self._api = api or WindowsNotepadApi()
+
+    def try_insert(self, text: str) -> bool:
+        foreground = self._api.foreground_window()
+        if (
+            not foreground
+            or self._api.class_name(foreground) != _NOTEPAD_WINDOW_CLASS
+        ):
+            return False
+
+        editor = None
+        for editor_class in _NOTEPAD_EDITOR_CLASSES:
+            editor = self._api.find_visible_child(foreground, editor_class)
+            if editor is not None:
+                break
+        if editor is None:
+            raise OSError("No se encontró el editor activo de Bloc de notas.")
+
+        normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+        self._api.replace_selection(editor, normalized.replace("\n", "\r\n"))
+        return True
+
+
+class WindowsInputSender:
+    """Envía texto Unicode mediante la cola de entrada de Windows."""
 
     def __init__(self) -> None:
         user32 = ctypes.WinDLL("user32", use_last_error=True)
-        self._user32 = user32
-        self._send_input = self._user32.SendInput
+        self._send_input = user32.SendInput
         self._send_input.argtypes = (
             wintypes.UINT,
             ctypes.POINTER(_Input),
             ctypes.c_int,
         )
         self._send_input.restype = wintypes.UINT
-        self._user32.GetForegroundWindow.restype = wintypes.HWND
-        self._user32.GetWindowThreadProcessId.argtypes = (
-            wintypes.HWND,
-            ctypes.POINTER(wintypes.DWORD),
-        )
-        self._user32.GetWindowThreadProcessId.restype = wintypes.DWORD
-        self._user32.GetKeyboardLayout.argtypes = (wintypes.DWORD,)
-        self._user32.GetKeyboardLayout.restype = wintypes.HKL
-        self._user32.VkKeyScanExW.argtypes = (wintypes.WCHAR, wintypes.HKL)
-        self._user32.VkKeyScanExW.restype = ctypes.c_short
-        self._user32.GetKeyState.argtypes = (ctypes.c_int,)
-        self._user32.GetKeyState.restype = ctypes.c_short
-
-    def map_character(self, character: str) -> CharacterMapping | None:
-        foreground = self._user32.GetForegroundWindow()
-        thread_id = self._user32.GetWindowThreadProcessId(foreground, None)
-        layout = self._user32.GetKeyboardLayout(thread_id)
-        result = int(self._user32.VkKeyScanExW(character, layout))
-        if result == -1:
-            return None
-        return CharacterMapping(
-            virtual_key=result & 0xFF,
-            shift_state=(result >> 8) & 0xFF,
-        )
-
-    def caps_lock_active(self) -> bool:
-        return bool(self._user32.GetKeyState(_VK_CAPITAL) & 0x0001)
-
-    def send(self, inputs: list[_Input]) -> None:
-        if not inputs:
-            return
-        input_array = (_Input * len(inputs))(*inputs)
-        inserted = self._send_input(
-            len(input_array), input_array, ctypes.sizeof(_Input)
-        )
-        if inserted != len(input_array):
-            error_code = ctypes.get_last_error()
-            raise OSError(error_code, "Windows no completó la inyección de texto.")
-
-
-class WindowsInputSender:
-    """Envía pulsaciones compatibles con la distribución activa."""
-
-    def __init__(self, api: KeyboardInputApi | None = None) -> None:
-        self._api = api or WindowsKeyboardInputApi()
-
-    def send_character(self, character: str) -> None:
-        if ord(character) > 0xFFFF:
-            self.send_unicode(character)
-            return
-        mapping = self._api.map_character(character)
-        if mapping is None or mapping.shift_state & ~_SUPPORTED_SHIFT_STATE:
-            self.send_unicode(character)
-            return
-
-        shift_state = mapping.shift_state
-        if (
-            self._api.caps_lock_active()
-            and character.isascii()
-            and character.isalpha()
-        ):
-            shift_state ^= _SHIFT_STATE_SHIFT
-
-        inputs: list[_Input] = []
-        modifiers = (
-            (_SHIFT_STATE_SHIFT, _VK_SHIFT),
-            (_SHIFT_STATE_CONTROL, _VK_CONTROL),
-            (_SHIFT_STATE_ALT, _VK_MENU),
-        )
-        for flag, virtual_key in modifiers:
-            if shift_state & flag:
-                inputs.append(self._keyboard_input(virtual_key=virtual_key))
-
-        inputs.append(self._keyboard_input(virtual_key=mapping.virtual_key))
-        inputs.append(
-            self._keyboard_input(virtual_key=mapping.virtual_key, key_up=True)
-        )
-
-        for flag, virtual_key in reversed(modifiers):
-            if shift_state & flag:
-                inputs.append(
-                    self._keyboard_input(virtual_key=virtual_key, key_up=True)
-                )
-        self._send(inputs)
 
     def send_unicode(self, text: str) -> None:
         inputs: list[_Input] = []
@@ -198,7 +215,15 @@ class WindowsInputSender:
         )
 
     def _send(self, inputs: list[_Input]) -> None:
-        self._api.send(inputs)
+        if not inputs:
+            return
+        input_array = (_Input * len(inputs))(*inputs)
+        inserted = self._send_input(
+            len(input_array), input_array, ctypes.sizeof(_Input)
+        )
+        if inserted != len(input_array):
+            error_code = ctypes.get_last_error()
+            raise OSError(error_code, "Windows no completó la inyección de texto.")
 
     @staticmethod
     def _keyboard_input(
@@ -236,23 +261,33 @@ class WindowsInputSender:
 
 
 class WindowsTextInjector:
-    """Inserta texto como pulsaciones y usa Unicode solo como respaldo."""
+    """Selecciona la estrategia de inserción compatible con la aplicación."""
 
     def __init__(
         self,
         sender: WindowsInputSender | None = None,
+        direct_inserter: DirectTextInserter | None = None,
         inter_chunk_delay: float = 0.006,
     ) -> None:
         self._sender = sender or WindowsInputSender()
+        self._direct_inserter = direct_inserter
+        if sender is None and direct_inserter is None:
+            self._direct_inserter = WindowsNotepadTextInserter()
         self._inter_chunk_delay = inter_chunk_delay
 
     def inject(self, text: str) -> None:
+        if (
+            self._direct_inserter is not None
+            and self._direct_inserter.try_insert(text)
+        ):
+            return
+
         for character in text:
             if character in {"\n", "\t"}:
                 virtual_key = _VK_RETURN if character == "\n" else _VK_TAB
                 self._sender.send_virtual_key(virtual_key)
             else:
-                self._sender.send_character(character)
+                self._sender.send_unicode(character)
             self._pause()
 
     def _pause(self) -> None:

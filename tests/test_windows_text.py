@@ -7,8 +7,8 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
 from typeless.adapters.windows_text import (
-    CharacterMapping,
     WindowsInputSender,
+    WindowsNotepadTextInserter,
     WindowsTextInjector,
 )
 
@@ -17,43 +17,44 @@ class FakeWindowsInputSender:
     def __init__(self) -> None:
         self.actions: list[tuple[str, object]] = []
 
-    def send_character(self, character: str) -> None:
-        self.actions.append(("character", character))
+    def send_unicode(self, text: str) -> None:
+        self.actions.append(("unicode", text))
 
     def send_virtual_key(self, virtual_key: int) -> None:
         self.actions.append(("virtual_key", virtual_key))
 
 
-class FakeKeyboardInputApi:
+class FakeDirectInserter:
+    def __init__(self, result: bool) -> None:
+        self.result = result
+        self.texts: list[str] = []
+
+    def try_insert(self, text: str) -> bool:
+        self.texts.append(text)
+        return self.result
+
+
+class FakeNotepadApi:
     def __init__(
         self,
-        mapping: CharacterMapping | None,
-        *,
-        caps_lock: bool = False,
+        window_class: str = "Notepad",
+        editor: int | None = 200,
     ) -> None:
-        self.mapping = mapping
-        self.caps_lock = caps_lock
-        self.batches = []
+        self.window_class = window_class
+        self.editor = editor
+        self.replacements: list[tuple[int, str]] = []
 
-    def map_character(self, character: str) -> CharacterMapping | None:
-        return self.mapping
+    def foreground_window(self) -> int:
+        return 100
 
-    def caps_lock_active(self) -> bool:
-        return self.caps_lock
+    def class_name(self, window: int) -> str:
+        return self.window_class
 
-    def send(self, inputs) -> None:
-        self.batches.append(inputs)
+    def find_visible_child(self, parent: int, class_name: str) -> int | None:
+        return self.editor
 
-
-def input_summary(inputs) -> list[tuple[int, int, int]]:
-    return [
-        (
-            item.value.keyboard.virtual_key,
-            item.value.keyboard.scan_code,
-            item.value.keyboard.flags,
-        )
-        for item in inputs
-    ]
+    def replace_selection(self, editor: int, text: str) -> None:
+        self.replacements.append((editor, text))
 
 
 class WindowsTextInjectorTests(unittest.TestCase):
@@ -63,7 +64,7 @@ class WindowsTextInjectorTests(unittest.TestCase):
             WindowsInputSender._utf16_code_units("A😀"),
         )
 
-    def test_injector_preserves_symbols_newline_and_tab(self) -> None:
+    def test_unicode_fallback_preserves_symbols_newline_and_tab(self) -> None:
         sender = FakeWindowsInputSender()
         injector = WindowsTextInjector(sender, inter_chunk_delay=0)
 
@@ -71,80 +72,55 @@ class WindowsTextInjectorTests(unittest.TestCase):
 
         self.assertEqual(
             [
-                *(("character", character) for character in "<h1>¡Hola!</h1>"),
+                *(("unicode", character) for character in "<h1>¡Hola!</h1>"),
                 ("virtual_key", 0x0D),
                 ("virtual_key", 0x09),
-                ("character", "F"),
-                ("character", "i"),
-                ("character", "n"),
+                ("unicode", "F"),
+                ("unicode", "i"),
+                ("unicode", "n"),
             ],
             sender.actions,
         )
 
-    def test_sender_uses_virtual_keys_with_required_modifiers(self) -> None:
-        api = FakeKeyboardInputApi(CharacterMapping(virtual_key=0xE2, shift_state=1))
-        sender = WindowsInputSender(api)
-
-        sender.send_character(">")
-
-        self.assertEqual(
-            [
-                (0x10, 0, 0),
-                (0xE2, 0, 0),
-                (0xE2, 0, 0x0002),
-                (0x10, 0, 0x0002),
-            ],
-            input_summary(api.batches[0]),
+    def test_direct_insertion_bypasses_keyboard_events(self) -> None:
+        sender = FakeWindowsInputSender()
+        direct_inserter = FakeDirectInserter(True)
+        injector = WindowsTextInjector(
+            sender,
+            direct_inserter=direct_inserter,
+            inter_chunk_delay=0,
         )
 
-    def test_sender_falls_back_to_unicode_for_unmapped_character(self) -> None:
-        api = FakeKeyboardInputApi(None)
-        sender = WindowsInputSender(api)
+        injector.inject("<html>\n</html>")
 
-        sender.send_character("λ")
+        self.assertEqual(["<html>\n</html>"], direct_inserter.texts)
+        self.assertEqual([], sender.actions)
 
-        self.assertEqual(
-            [
-                (0, ord("λ"), 0x0004),
-                (0, ord("λ"), 0x0006),
-            ],
-            input_summary(api.batches[0]),
-        )
+    def test_notepad_inserter_ignores_other_foreground_windows(self) -> None:
+        api = FakeNotepadApi(window_class="Chrome_WidgetWin_1")
+        inserter = WindowsNotepadTextInserter(api)
 
-    def test_sender_uses_unicode_for_supplementary_character(self) -> None:
-        api = FakeKeyboardInputApi(CharacterMapping(virtual_key=0, shift_state=0))
-        sender = WindowsInputSender(api)
+        inserted = inserter.try_insert("texto")
 
-        sender.send_character("😀")
+        self.assertFalse(inserted)
+        self.assertEqual([], api.replacements)
 
-        self.assertEqual(
-            [
-                (0, 0xD83D, 0x0004),
-                (0, 0xD83D, 0x0006),
-                (0, 0xDE00, 0x0004),
-                (0, 0xDE00, 0x0006),
-            ],
-            input_summary(api.batches[0]),
-        )
+    def test_notepad_inserter_reports_missing_visible_editor(self) -> None:
+        api = FakeNotepadApi(editor=None)
+        inserter = WindowsNotepadTextInserter(api)
 
-    def test_caps_lock_inverts_shift_for_ascii_letters(self) -> None:
-        api = FakeKeyboardInputApi(
-            CharacterMapping(virtual_key=0x41, shift_state=0),
-            caps_lock=True,
-        )
-        sender = WindowsInputSender(api)
+        with self.assertRaisesRegex(OSError, "editor activo"):
+            inserter.try_insert("texto")
+        self.assertEqual([], api.replacements)
 
-        sender.send_character("a")
+    def test_notepad_inserter_normalizes_line_endings(self) -> None:
+        api = FakeNotepadApi()
+        inserter = WindowsNotepadTextInserter(api)
 
-        self.assertEqual(
-            [
-                (0x10, 0, 0),
-                (0x41, 0, 0),
-                (0x41, 0, 0x0002),
-                (0x10, 0, 0x0002),
-            ],
-            input_summary(api.batches[0]),
-        )
+        inserted = inserter.try_insert("a\nb\r\nc\rd")
+
+        self.assertTrue(inserted)
+        self.assertEqual([(200, "a\r\nb\r\nc\r\nd")], api.replacements)
 
 
 if __name__ == "__main__":
