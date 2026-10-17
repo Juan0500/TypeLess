@@ -1,10 +1,20 @@
-"""Coordinación de captura, revisión e inyección en memoria."""
+"""Coordinación de captura, biblioteca e inserción de fragmentos."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from threading import RLock
+
+from typeless.application.library import FragmentLibrary
+from typeless.domain.fragments import (
+    FragmentNotFoundError,
+    FragmentSummary,
+    FragmentValidationError,
+    SensitiveContentError,
+    StorageError,
+    StoredFragment,
+)
 
 from typeless.application.ports import (
     HotkeyPort,
@@ -16,6 +26,7 @@ from typeless.domain import (
     CaptureSession,
     InputEvent,
     InputKind,
+    InvalidTransitionError,
     SessionState,
 )
 
@@ -23,9 +34,14 @@ from typeless.domain import (
 @dataclass(frozen=True, slots=True)
 class ApplicationSnapshot:
     state: SessionState
-    current_text: str
+    current_text: str = field(repr=False)
     fragment_available: bool
     error_message: str | None
+    review_mode: CaptureMode
+    persistent_storage: bool
+    fragments: tuple[FragmentSummary, ...]
+    selected_fragment_id: str | None
+    notice_message: str | None
 
 
 SnapshotListener = Callable[[ApplicationSnapshot], None]
@@ -40,13 +56,18 @@ class TypeLessApplication:
         capture: KeyboardCapturePort,
         injector: TextInjectorPort,
         hotkey: HotkeyPort,
+        library: FragmentLibrary | None = None,
     ) -> None:
         self._session = session
         self._capture = capture
         self._injector = injector
         self._hotkey = hotkey
+        self._library = library
+        self._fragments: tuple[FragmentSummary, ...] = ()
+        self._selected_fragment_id: str | None = None
         self._fragment: str | None = None
         self._error_message: str | None = None
+        self._notice_message: str | None = None
         self._listeners: list[SnapshotListener] = []
         self._lock = RLock()
 
@@ -70,10 +91,26 @@ class TypeLessApplication:
             self._hotkey.start(self.request_injection, self._handle_hotkey_error)
         except Exception:
             self._set_error("No fue posible registrar el atajo global.")
+            return
+        self.refresh_library()
+
+    def refresh_library(self) -> None:
+        if self._library is None:
+            return
+        try:
+            with self._lock:
+                self._fragments = self._library.summaries()
+                if not any(item.identifier == self._selected_fragment_id for item in self._fragments):
+                    self._selected_fragment_id = None
+        except (StorageError, FragmentNotFoundError):
+            self._set_error("No fue posible abrir la biblioteca protegida.")
+            return
+        self._notify()
 
     def start_capture(self, mode: CaptureMode = CaptureMode.SAFE) -> None:
         with self._lock:
             self._error_message = None
+            self._notice_message = None
             self._session.start_capture(mode)
 
         try:
@@ -98,12 +135,97 @@ class TypeLessApplication:
             self._session.stop_capture()
         self._notify()
 
-    def approve_review(self, text: str) -> None:
+    def approve_review(self, text: str, title: str = "Fragmento") -> None:
         with self._lock:
             self._session.replace_review_text(text)
-            self._fragment = self._session.approve_review()
-            self._error_message = None
+            if self._library is None:
+                self._fragment = self._session.approve_review()
+                self._error_message = None
+            else:
+                try:
+                    saved = self._library.save(title, text, self._session.mode)
+                except SensitiveContentError as error:
+                    self._session.cancel()
+                    self._notice_message = self._filter_notice(error)
+                except StorageError:
+                    self._session.fail()
+                    self._error_message = "No fue posible guardar el fragmento protegido."
+                else:
+                    self._session.approve_review()
+                    self._remember_summary(saved.summary)
+                    self._selected_fragment_id = saved.summary.identifier
+                    self._error_message = None
+                    self._notice_message = "Fragmento guardado con protección local."
         self._notify()
+
+    def select_fragment(self, identifier: str) -> None:
+        with self._lock:
+            self._require_library_idle()
+            if not any(item.identifier == identifier for item in self._fragments):
+                raise FragmentNotFoundError()
+            self._selected_fragment_id = identifier
+            self._notice_message = None
+        self._notify()
+
+    def read_fragment(self, identifier: str) -> StoredFragment | None:
+        with self._lock:
+            self._require_library_idle()
+            try:
+                return self._library.get(identifier)
+            except (StorageError, FragmentNotFoundError):
+                self._session.fail()
+                self._error_message = "No fue posible leer el fragmento protegido."
+        self._notify()
+        return None
+
+    def update_fragment(
+        self, identifier: str, title: str, text: str,
+        mode: CaptureMode = CaptureMode.SAFE,
+    ) -> bool:
+        saved = None
+        with self._lock:
+            self._require_library_idle()
+            try:
+                saved = self._library.save(title, text, mode, identifier)
+            except SensitiveContentError as error:
+                self._notice_message = self._filter_notice(error)
+            except (StorageError, FragmentNotFoundError):
+                self._session.fail()
+                self._error_message = "No fue posible actualizar el fragmento protegido."
+            else:
+                self._remember_summary(saved.summary)
+                self._notice_message = "Cambios guardados con protección local."
+        self._notify()
+        return saved is not None
+
+    def delete_fragment(self, identifier: str) -> None:
+        with self._lock:
+            self._require_library_idle()
+            try:
+                self._library.delete(identifier)
+            except (StorageError, FragmentNotFoundError):
+                self._session.fail()
+                self._error_message = "No fue posible eliminar el fragmento."
+            else:
+                self._fragments = tuple(item for item in self._fragments if item.identifier != identifier)
+                if self._selected_fragment_id == identifier:
+                    self._selected_fragment_id = None
+                self._notice_message = "Fragmento eliminado de la biblioteca."
+        self._notify()
+
+    def _require_library_idle(self) -> None:
+        if self._session.state is not SessionState.IDLE:
+            raise InvalidTransitionError("La biblioteca solo puede modificarse en estado inactivo.")
+        if self._library is None:
+            raise FragmentValidationError("La biblioteca protegida no está disponible.")
+
+    def _remember_summary(self, summary: FragmentSummary) -> None:
+        remaining = [item for item in self._fragments if item.identifier != summary.identifier]
+        self._fragments = tuple(sorted([summary, *remaining], key=lambda item: item.updated_at, reverse=True))
+
+    @staticmethod
+    def _filter_notice(error: SensitiveContentError) -> str:
+        return "Contenido descartado por el filtro preventivo: " + ", ".join(error.categories) + "."
 
     def cancel(self) -> None:
         with self._lock:
@@ -123,12 +245,25 @@ class TypeLessApplication:
 
     def request_injection(self) -> None:
         with self._lock:
-            if self._session.state is not SessionState.IDLE or self._fragment is None:
+            if self._session.state is not SessionState.IDLE:
                 return
-            fragment = self._fragment
-            self._error_message = None
-            self._session.begin_injection()
+            if self._library is not None:
+                if self._selected_fragment_id is None:
+                    return
+                try:
+                    fragment = self._library.get(self._selected_fragment_id).text
+                except (StorageError, FragmentNotFoundError):
+                    self._session.fail()
+                    self._error_message = "No fue posible recuperar el fragmento protegido."
+                    fragment = None
+            else:
+                fragment = self._fragment
+            if fragment is not None:
+                self._error_message = None
+                self._session.begin_injection()
         self._notify()
+        if fragment is None:
+            return
 
         try:
             self._injector.inject(fragment)
@@ -162,6 +297,7 @@ class TypeLessApplication:
             self._session.reset_error()
             self._error_message = None
         self._notify()
+        self.refresh_library()
 
     def _handle_input_event(self, event: InputEvent) -> None:
         with self._lock:
@@ -215,7 +351,15 @@ class TypeLessApplication:
         return ApplicationSnapshot(
             state=self._session.state,
             current_text=self._session.text,
-            fragment_available=self._fragment is not None,
+            fragment_available=(
+                self._selected_fragment_id is not None
+                if self._library is not None else self._fragment is not None
+            ),
             error_message=self._error_message,
+            review_mode=self._session.mode,
+            persistent_storage=self._library is not None,
+            fragments=self._fragments,
+            selected_fragment_id=self._selected_fragment_id,
+            notice_message=self._notice_message,
         )
 
