@@ -1,6 +1,6 @@
 # TypeLess
 
-TypeLess es un prototipo académico de escritorio para Windows que permite capturar voluntariamente un fragmento textual, revisarlo, almacenarlo localmente y reutilizarlo mediante un atajo configurable.
+TypeLess es un prototipo académico de escritorio para Windows orientado a capturar voluntariamente un fragmento textual, revisarlo, almacenarlo localmente y reutilizarlo mediante un atajo configurable.
 
 El sistema se diseña con privacidad por defecto:
 
@@ -13,7 +13,7 @@ El sistema se diseña con privacidad por defecto:
 
 ## Estado del proyecto
 
-La línea base técnica comenzó el 3 de octubre de 2026. La rama de desarrollo de la primera demostración incorpora el modelo de sesión, los casos de uso en memoria, una interfaz PySide6, captura mediante `pynput` y adaptadores nativos de Windows para el atajo y la inserción. La persistencia continúa deshabilitada.
+La versión `0.1.0` completa la primera demostración vertical: incorpora el modelo de sesión, los casos de uso en memoria, una interfaz PySide6, captura mediante `pynput` y adaptadores nativos de Windows para el atajo y la inserción. La persistencia continúa deshabilitada y corresponde a la siguiente etapa.
 
 ## Alcance del primer prototipo demostrable
 

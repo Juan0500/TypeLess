@@ -17,8 +17,8 @@ Salida prevista: `v0.0.1`.
 
 Fecha objetivo: 6 al 12 de octubre de 2026.
 
-Estado al 6 de octubre: implementación funcional completada; validación manual
-de extremo a extremo y medición de tiempos pendientes.
+Estado al 17 de octubre: etapa cerrada con los ocho criterios de demostración
+aprobados, incluida la validación manual en Bloc de notas.
 
 - Interfaz con estado visible.
 - Inicio, detención, cancelación y revisión.
@@ -27,7 +27,7 @@ de extremo a extremo y medición de tiempos pendientes.
 - Atajo temporal e inserción en Bloc de notas.
 - Exclusión de eventos inyectados.
 
-Salida prevista: `v0.1.0` y demostración grabable.
+Salida alcanzada: `v0.1.0` y demostración reproducible.
 
 ## Etapa 2 — Persistencia segura
 

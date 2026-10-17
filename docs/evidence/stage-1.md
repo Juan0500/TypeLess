@@ -2,7 +2,7 @@
 
 Fecha de corte: 17 de octubre de 2026.
 
-Versión de trabajo: `0.1.0.dev0` en la rama `feat/vertical-slice`.
+Versión cerrada: `0.1.0` en la rama `feat/vertical-slice`.
 
 ## Resultado alcanzado
 
