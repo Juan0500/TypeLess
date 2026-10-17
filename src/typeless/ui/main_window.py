@@ -1,4 +1,4 @@
-"""Ventana principal de la demostración en memoria."""
+"""Captura voluntaria y biblioteca local de fragmentos."""
 
 from __future__ import annotations
 
@@ -9,6 +9,9 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMenu,
     QMessageBox,
@@ -17,11 +20,14 @@ from PySide6.QtWidgets import (
     QRadioButton,
     QStyle,
     QSystemTrayIcon,
+    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from typeless.application import ApplicationSnapshot, TypeLessApplication
+from typeless.domain.fragments import FragmentNotFoundError, FragmentValidationError
+from typeless.ui.fragment_dialog import FragmentDialog
 from typeless.domain import (
     CaptureMode,
     EmptyCaptureError,
@@ -41,11 +47,12 @@ class MainWindow(QMainWindow):
         self._bridge = SnapshotBridge(self)
         self._last_state: SessionState | None = None
         self._tray: QSystemTrayIcon | None = None
+        self._library_signature = None
 
         self.setFont(QFont("Arial", 10))
         self.setWindowTitle("TypeLess")
-        self.setMinimumSize(720, 610)
-        self.resize(780, 650)
+        self.setMinimumSize(760, 700)
+        self.resize(860, 800)
         self._build_interface()
         self._configure_tray()
 
@@ -79,6 +86,16 @@ class MainWindow(QMainWindow):
         status_layout.addWidget(self._mode_label)
         root.addWidget(status_frame)
 
+        main_layout = root
+        self._tabs = QTabWidget()
+        capture_tab = QWidget()
+        library_tab = QWidget()
+        self._tabs.addTab(capture_tab, "Captura y revisión")
+        self._tabs.addTab(library_tab, "Biblioteca")
+        main_layout.addWidget(self._tabs, 1)
+        root = QVBoxLayout(capture_tab)
+        root.setSpacing(12)
+
         mode_title = QLabel("Modo para la próxima captura")
         mode_title.setStyleSheet("font-weight: 600;")
         root.addWidget(mode_title)
@@ -94,10 +111,8 @@ class MainWindow(QMainWindow):
         mode_layout.addStretch()
         root.addLayout(mode_layout)
 
-        stage_notice = QLabel(
-            "Prototipo en memoria: el filtrado preventivo y el almacenamiento "
-            "cifrado se incorporarán en la siguiente etapa."
-        )
+        stage_notice = QLabel("Flujo Seguro comprueba patrones sensibles antes de guardar. "
+                              "Control Total omite esa comprobación solo para una captura.")
         stage_notice.setObjectName("stageNoticeLabel")
         stage_notice.setWordWrap(True)
         stage_notice.setStyleSheet(
@@ -122,8 +137,15 @@ class MainWindow(QMainWindow):
         review_title.setStyleSheet("font-weight: 600;")
         root.addWidget(review_title)
 
+        self._title_editor = QLineEdit()
+        self._title_editor.setObjectName("fragmentTitleEditor")
+        self._title_editor.setMaxLength(120)
+        self._title_editor.setPlaceholderText("Título del fragmento (obligatorio para guardarlo)")
+        root.addWidget(self._title_editor)
+
         self._review_editor = QPlainTextEdit()
         self._review_editor.setObjectName("reviewEditor")
+        self._review_editor.setFont(QFont("Consolas", 11))
         self._review_editor.setPlaceholderText(
             "El contenido de la sesión aparecerá aquí para su revisión."
         )
@@ -133,6 +155,7 @@ class MainWindow(QMainWindow):
         review_controls = QHBoxLayout()
         self._approve_button = QPushButton("Aprobar fragmento")
         self._approve_button.setObjectName("approveButton")
+        self._approve_button.setText("Guardar fragmento")
         self._recover_button = QPushButton("Restablecer")
         self._recover_button.setObjectName("recoverButton")
         review_controls.addWidget(self._approve_button)
@@ -140,7 +163,7 @@ class MainWindow(QMainWindow):
         review_controls.addStretch()
         root.addLayout(review_controls)
 
-        self._fragment_label = QLabel("No hay un fragmento temporal aprobado.")
+        self._fragment_label = QLabel("Selecciona un fragmento de la biblioteca para insertarlo.")
         self._fragment_label.setObjectName("fragmentLabel")
         root.addWidget(self._fragment_label)
 
@@ -151,6 +174,15 @@ class MainWindow(QMainWindow):
         shortcut.setWordWrap(True)
         root.addWidget(shortcut)
 
+        self._build_library(library_tab)
+        self._tabs.currentChanged.connect(self._tab_changed)
+
+        self._notice_label = QLabel()
+        self._notice_label.setObjectName("noticeLabel")
+        self._notice_label.setWordWrap(True)
+        self._notice_label.setStyleSheet("background: #eff6ff; color: #1e3a8a; padding: 8px;")
+        main_layout.addWidget(self._notice_label)
+
         self._error_label = QLabel()
         self._error_label.setObjectName("errorLabel")
         self._error_label.setWordWrap(True)
@@ -159,7 +191,7 @@ class MainWindow(QMainWindow):
             "border: 1px solid #fecaca; border-radius: 4px;"
         )
         self._error_label.hide()
-        root.addWidget(self._error_label)
+        main_layout.addWidget(self._error_label)
 
         self._start_button.clicked.connect(self._start_capture)
         self._stop_button.clicked.connect(self._stop_capture)
@@ -168,6 +200,87 @@ class MainWindow(QMainWindow):
         self._recover_button.clicked.connect(self._application.reset_error)
 
         self.setCentralWidget(central)
+
+    def _build_library(self, tab: QWidget) -> None:
+        layout = QVBoxLayout(tab)
+        self._library_count = QLabel("Fragmentos guardados: 0")
+        self._library_count.setObjectName("libraryCountLabel")
+        layout.addWidget(self._library_count)
+        self._library_list = QListWidget()
+        self._library_list.setObjectName("fragmentList")
+        self._library_list.currentRowChanged.connect(self._select_library_row)
+        layout.addWidget(self._library_list, 1)
+        self._library_preview = QPlainTextEdit()
+        self._library_preview.setObjectName("libraryPreview")
+        self._library_preview.setFont(QFont("Consolas", 11))
+        self._library_preview.setReadOnly(True)
+        self._library_preview.setPlaceholderText("Selecciona un fragmento para consultarlo y usarlo con F8.")
+        layout.addWidget(self._library_preview, 1)
+        buttons = QHBoxLayout()
+        self._edit_button = QPushButton("Editar")
+        self._edit_button.setObjectName("editFragmentButton")
+        self._delete_button = QPushButton("Eliminar")
+        self._delete_button.setObjectName("deleteFragmentButton")
+        self._refresh_button = QPushButton("Actualizar biblioteca")
+        self._edit_button.clicked.connect(self._edit_fragment)
+        self._delete_button.clicked.connect(self._delete_fragment)
+        self._refresh_button.clicked.connect(self._refresh_library)
+        buttons.addWidget(self._edit_button)
+        buttons.addWidget(self._delete_button)
+        buttons.addWidget(self._refresh_button)
+        layout.addLayout(buttons)
+
+    def _select_library_row(self, row: int) -> None:
+        if row < 0:
+            self._library_preview.clear()
+            return
+        item = self._library_list.item(row)
+        try:
+            self._application.select_fragment(item.data(Qt.ItemDataRole.UserRole))
+        except (FragmentNotFoundError, FragmentValidationError, InvalidTransitionError) as error:
+            self._show_warning(str(error))
+            return
+        self._show_selected_preview()
+
+    def _show_selected_preview(self) -> None:
+        snapshot = self._application.snapshot
+        if snapshot.state is not SessionState.IDLE or snapshot.selected_fragment_id is None:
+            self._library_preview.clear()
+            return
+        fragment = self._application.read_fragment(snapshot.selected_fragment_id)
+        self._library_preview.setPlainText(fragment.text if fragment else "")
+
+    def _tab_changed(self, index: int) -> None:
+        if index == 1:
+            self._show_selected_preview()
+
+    def _refresh_library(self) -> None:
+        self._application.refresh_library()
+        self._show_selected_preview()
+
+    def _edit_fragment(self) -> None:
+        identifier = self._application.snapshot.selected_fragment_id
+        if identifier is None:
+            return
+        fragment = self._application.read_fragment(identifier)
+        if fragment is not None:
+            dialog = FragmentDialog(self._application, fragment, self)
+            dialog.exec()
+            dialog.deleteLater()
+            self._show_selected_preview()
+
+    def _delete_fragment(self) -> None:
+        identifier = self._application.snapshot.selected_fragment_id
+        if identifier is None:
+            return
+        answer = QMessageBox.question(
+            self, "Eliminar fragmento", "¿Eliminar el fragmento seleccionado de la biblioteca?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self._application.delete_fragment(identifier)
+            self._library_preview.clear()
 
     def _configure_tray(self) -> None:
         icon = QApplication.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon)
@@ -193,9 +306,9 @@ class MainWindow(QMainWindow):
             answer = QMessageBox.warning(
                 self,
                 "Activar Control Total",
-                "Control Total quedará identificado únicamente para esta captura. "
-                "En el prototipo actual no se aplica filtrado ni almacenamiento; "
-                "el contenido permanecerá en memoria hasta su descarte.",
+                "Esta captura omitirá el filtro preventivo al guardar. "
+                "El contenido seguirá cifrándose antes de almacenarse. "
+                "La siguiente captura volverá a Flujo Seguro.",
                 QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Cancel,
             )
@@ -225,8 +338,8 @@ class MainWindow(QMainWindow):
 
     def _approve_review(self) -> None:
         try:
-            self._application.approve_review(self._review_editor.toPlainText())
-        except (EmptyCaptureError, InvalidTransitionError) as error:
+            self._application.approve_review(self._review_editor.toPlainText(), self._title_editor.text())
+        except (EmptyCaptureError, FragmentValidationError, InvalidTransitionError) as error:
             self._show_warning(str(error))
 
     def _apply_snapshot(self, snapshot: ApplicationSnapshot) -> None:
@@ -243,7 +356,7 @@ class MainWindow(QMainWindow):
         self._state_label.setText(f"Estado: {state_text}")
         self._state_label.setStyleSheet(state_style)
 
-        total_active = state is SessionState.CAPTURING_TOTAL
+        total_active = snapshot.review_mode is CaptureMode.TOTAL_CONTROL
         self._mode_label.setText("Control Total" if total_active else "Flujo Seguro")
         self._mode_label.setStyleSheet(
             "background: #fef3c7; color: #92400e; padding: 6px; border-radius: 4px;"
@@ -258,10 +371,12 @@ class MainWindow(QMainWindow):
             self._review_editor.setTextCursor(cursor)
         elif reviewing and self._last_state is not SessionState.REVIEWING:
             self._review_editor.setPlainText(snapshot.current_text)
-        elif idle and self._last_state is SessionState.REVIEWING:
+        elif idle or error:
             self._review_editor.clear()
+            self._title_editor.clear()
 
         self._review_editor.setReadOnly(not reviewing)
+        self._title_editor.setEnabled(reviewing)
         self._start_button.setEnabled(idle)
         self._stop_button.setEnabled(capturing)
         self._cancel_button.setEnabled(capturing or reviewing)
@@ -270,11 +385,36 @@ class MainWindow(QMainWindow):
         self._safe_mode.setEnabled(idle)
         self._total_mode.setEnabled(idle)
 
-        self._fragment_label.setText(
-            "Fragmento temporal disponible para insertar."
-            if snapshot.fragment_available
-            else "No hay un fragmento temporal aprobado."
-        )
+        self._fragment_label.setText("Fragmento seleccionado disponible para insertar con F8."
+                                     if snapshot.fragment_available else "Selecciona un fragmento de la biblioteca para insertarlo.")
+        self._tabs.setTabEnabled(1, snapshot.persistent_storage)
+        library_enabled = idle and snapshot.persistent_storage
+        self._library_list.setEnabled(library_enabled)
+        self._edit_button.setEnabled(library_enabled and snapshot.fragment_available)
+        self._delete_button.setEnabled(library_enabled and snapshot.fragment_available)
+        self._refresh_button.setEnabled(library_enabled)
+        if snapshot.fragments != self._library_signature:
+            self._library_signature = snapshot.fragments
+            self._library_list.blockSignals(True)
+            self._library_list.clear()
+            for summary in snapshot.fragments:
+                mode_name = "Control Total" if summary.mode is CaptureMode.TOTAL_CONTROL else "Flujo Seguro"
+                item = QListWidgetItem(f"{summary.title} · {mode_name}")
+                item.setData(Qt.ItemDataRole.UserRole, summary.identifier)
+                self._library_list.addItem(item)
+            self._library_list.blockSignals(False)
+            self._library_preview.clear()
+        self._library_list.blockSignals(True)
+        for row in range(self._library_list.count()):
+            if self._library_list.item(row).data(Qt.ItemDataRole.UserRole) == snapshot.selected_fragment_id:
+                self._library_list.setCurrentRow(row)
+                break
+        self._library_list.blockSignals(False)
+        self._library_count.setText(f"Fragmentos guardados: {len(snapshot.fragments)}")
+        if not idle:
+            self._library_preview.clear()
+        self._notice_label.setText(snapshot.notice_message or "")
+        self._notice_label.setVisible(bool(snapshot.notice_message))
 
         if snapshot.error_message:
             self._error_label.setText(snapshot.error_message)
