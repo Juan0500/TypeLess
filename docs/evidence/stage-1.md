@@ -25,11 +25,11 @@ terminadas funciones previstas para etapas posteriores.
 | T-05 | Aprobada | Inserción exacta confirmada mediante `F8` en Bloc de notas `11.2607.14.0`, además de las pruebas automatizadas de la ruta RichEdit. | — |
 | T-06 | Aprobada | Prueba explícita de descarte de eventos marcados como inyectados y estado `INYECTANDO`. | — |
 | T-07 | Aprobada | En 20 ciclos reales, el máximo fue `30,410 ms` al iniciar y `6,509 ms` al detener, por debajo del límite de `1000 ms`. | — |
-| T-08 | Parcial | No existen logs de contenido y los errores visibles son genéricos. | Incorporar una comprobación automatizada antes del cierre del MVP. |
+| T-08 | Aprobada | Pruebas de fallos en captura e inserción confirman que el contenido no aparece en el estado visible, `stdout` ni `stderr`; el código de ejecución no genera logs. | — |
 
 ## Verificaciones ejecutadas
 
-- 36 pruebas automatizadas aprobadas en Python 3.12.
+- 38 pruebas automatizadas aprobadas en Python 3.12.
 - Compilación de `src` y `tests` sin errores de sintaxis.
 - Creación y detención reales de los listeners de captura y atajo en Windows.
 - Renderizado real de la ventana en Windows y corrección de contraste para tema oscuro.
@@ -75,6 +75,17 @@ ciclos registrados:
 | Detención y revisión | 1,485 ms | 2,224 ms | 3,264 ms | 6,509 ms |
 
 El máximo observado fue el `3,041 %` del límite provisional de un segundo.
+
+## Resultado de privacidad T-08
+
+Las pruebas utilizan un marcador sintético y fuerzan dos fallos controlados:
+
+- interrupción durante una captura con contenido en el buffer;
+- excepción del adaptador durante la inserción de un fragmento aprobado.
+
+En ambos casos, el mensaje visible permanece genérico, el buffer expuesto queda
+vacío y el marcador no aparece en `stdout` ni `stderr`. Una búsqueda adicional
+confirmó que `src` no contiene llamadas de impresión, logging o traceback.
 
 ## Protocolo manual de regresión
 
