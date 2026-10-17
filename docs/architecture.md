@@ -37,10 +37,28 @@ Inicio explícito
 
 El Modo de Control Total se limita a una sesión. Al aprobar, cancelar o producirse un error, la siguiente captura vuelve al Flujo Seguro.
 
+## Biblioteca protegida
+
+`FragmentLibrary` valida título y contenido antes de cada alta o edición.
+`SqliteFragmentRepository` protege un documento JSON con DPAPI antes de abrir
+la transacción de escritura. El payload contiene identificador, título, texto
+y modo; el identificador y modo se comprueban al descifrar para detectar
+intercambios entre registros. SQLite guarda solo el payload cifrado y metadatos.
+
+Cada operación abre y cierra su conexión, lo que permite recuperar fragmentos
+desde el hilo del atajo sin compartir conexiones SQLite con la interfaz. La
+base se ubica en `%LOCALAPPDATA%/TypeLess/fragments.sqlite3` y usa una versión
+de esquema explícita. Una versión desconocida o un payload ilegible produce
+un error controlado; la base existente no se reemplaza.
+
+La edición usa Flujo Seguro por defecto y una omisión del filtro requiere una
+nueva elección explícita. El filtro recibe tanto el título como el contenido.
+El detalle de decisiones y límites figura en ADR-0002.
+
 ## Flujo de reutilización
 
 ```text
-Atajo configurado
+Atajo F8 y fragmento seleccionado en la biblioteca
   -> Recuperación del fragmento
   -> Descifrado en memoria
   -> Estado INYECTANDO
@@ -62,7 +80,7 @@ mismo atajo.
 ## Reglas de concurrencia
 
 - El callback de captura no ejecutará operaciones de interfaz, filtrado o persistencia.
-- Los eventos admitidos se enviarán a una cola acotada.
+- Los eventos admitidos se enviarán a una cola de eventos fuera del callback.
 - La interfaz consumirá resultados mediante señales o mensajes seguros para su hilo.
 - Una excepción del adaptador llevará la sesión a `ERROR` y eliminará el buffer volátil.
 - Los eventos generados por el motor de inyección no se incorporarán a una captura.

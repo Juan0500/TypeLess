@@ -76,10 +76,23 @@ En adelante se separarán cuatro dimensiones:
 | T-07 | RNF-07 | El estado visible cambia dentro del límite provisional medido desde la acción del usuario. |
 | T-08 | RNF-11 | Ninguna prueba, log o excepción contiene el texto capturado. |
 
-## Decisiones pendientes antes de persistencia
+## Decisiones de implementación de la persistencia
 
-- Precisar la estrategia DPAPI y la representación cifrada en SQLite.
-- Definir patrones sensibles iniciales y casos de falsos positivos/negativos.
-- Convertir RNF-08 en una carga verificable, inicialmente 100 ciclos consecutivos.
-- Documentar el origen de RF-21 a RF-26 como decisiones de diseño derivadas del análisis de riesgos.
+- DPAPI y representación SQLite: definidos en ADR-0002; título y texto cifrados.
+- Patrones iniciales y límites: implementados y documentados en la evidencia de etapa 2.
+- RNF-08: 100 ciclos consecutivos verificados para CRUD; la estabilidad de
+  captura e inserción en aplicaciones externas continúa en etapa 3.
+
+RF-21 a RF-26 son decisiones de diseño del autor, derivadas del control
+voluntario y de riesgos de privacidad, integridad y pérdida de contenido.
+No implican una validación adicional de los orientadores:
+
+| Requisito | Justificación de diseño |
+|---|---|
+| RF-21 | Revisar permite corregir la reconstrucción antes de persistir. |
+| RF-22 | Evitar duplicados impide que una acción inserte el fragmento equivocado. |
+| RF-23 | Excluir entradas generadas evita recaptura y realimentación. |
+| RF-24 | Confirmar el borrado reduce pérdidas por acciones accidentales. |
+| RF-25 | Informar categorías permite entender el descarte sin revelar coincidencias. |
+| RF-26 | Cancelar ofrece salida explícita sin guardar contenido. |
 

@@ -1,6 +1,8 @@
 from contextlib import closing
 from pathlib import Path
 import sqlite3
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -96,6 +98,51 @@ class SecureStorageTests(unittest.TestCase):
             self.library.summaries()
         with closing(sqlite3.connect(self.path)) as connection:
             self.assertEqual(99, connection.execute("PRAGMA user_version").fetchone()[0])
+
+    def test_filter_checks_title_as_well_as_text(self) -> None:
+        with self.assertRaises(SensitiveContentError):
+            self.library.save("persona@example.test", "texto sin credenciales")
+        self.assertFalse(self.path.exists())
+
+    def test_ciphertext_cannot_be_swapped_between_identifiers(self) -> None:
+        first = self.library.save("Uno", "primero")
+        second = self.library.save("Dos", "segundo")
+        with closing(sqlite3.connect(self.path)) as connection:
+            with connection:
+                payload = connection.execute(
+                    "SELECT payload FROM fragments WHERE identifier = ?", (first.summary.identifier,)
+                ).fetchone()[0]
+                connection.execute(
+                    "UPDATE fragments SET payload = ? WHERE identifier = ?", (payload, second.summary.identifier)
+                )
+        with self.assertRaises(StorageError):
+            self.library.get(second.summary.identifier)
+
+    def test_one_hundred_create_read_update_delete_cycles(self) -> None:
+        for cycle in range(100):
+            saved = self.library.save(f"Fragmento {cycle}", "<h1>Hola</h1>\n")
+            self.assertEqual("<h1>Hola</h1>\n", self.library.get(saved.summary.identifier).text)
+            self.library.save("Editado", "texto modificado", identifier=saved.summary.identifier)
+            self.assertEqual("texto modificado", self.library.get(saved.summary.identifier).text)
+            self.library.delete(saved.summary.identifier)
+        self.assertEqual((), self.library.summaries())
+
+    def test_fragment_can_be_decrypted_by_a_new_python_process(self) -> None:
+        saved = self.library.save("Reinicio", "texto persistente de prueba")
+        child_code = (
+            "import sys; from pathlib import Path; "
+            "from typeless.adapters.sqlite_fragments import SqliteFragmentRepository; "
+            "from typeless.adapters.windows_dpapi import WindowsDataProtector; "
+            "repository = SqliteFragmentRepository(Path(sys.argv[1]), WindowsDataProtector()); "
+            "assert repository.get(sys.argv[2]).text == 'texto persistente de prueba'"
+        )
+        result = subprocess.run(
+            [sys.executable, "-c", child_code, str(self.path), saved.summary.identifier],
+            capture_output=True, timeout=15,
+        )
+        self.assertEqual(0, result.returncode)
+        self.assertEqual(b"", result.stdout)
+        self.assertEqual(b"", result.stderr)
 
 
 if __name__ == "__main__":

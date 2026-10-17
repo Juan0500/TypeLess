@@ -13,7 +13,11 @@ El sistema se diseña con privacidad por defecto:
 
 ## Estado del proyecto
 
-La versión `0.1.0` completa la primera demostración vertical: incorpora el modelo de sesión, los casos de uso en memoria, una interfaz PySide6, captura mediante `pynput` y adaptadores nativos de Windows para el atajo y la inserción. La persistencia continúa deshabilitada y corresponde a la siguiente etapa.
+La versión estable `v0.1.0` conserva la demostración en memoria. La rama
+`feat/secure-storage`, versión `0.2.0.dev0`, incorpora una biblioteca SQLite con
+títulos y contenido cifrados por DPAPI, filtrado preventivo y edición de
+fragmentos. Su cierre como `v0.2.0` requiere la comprobación manual del recorrido
+en Bloc de notas y VS Code.
 
 ## Alcance del primer prototipo demostrable
 
@@ -25,7 +29,8 @@ INACTIVO -> CAPTURANDO -> REVISANDO -> INACTIVO
     +------------> INYECTANDO <------------+
 ```
 
-El contenido se mantendrá inicialmente en memoria. La persistencia se habilitará únicamente cuando exista protección local adecuada.
+En la etapa 2, la revisión se mantiene en memoria hasta que el usuario decide
+guardar. El contenido se filtra y cifra antes de escribirlo en la base local.
 
 ## Preparación del entorno
 
@@ -48,8 +53,25 @@ Flujo de demostración:
 2. Iniciar la captura.
 3. Escribir el fragmento en una aplicación compatible.
 4. Volver a TypeLess con el mouse y detener la captura.
-5. Revisar y aprobar el contenido.
-6. Seleccionar Bloc de notas y presionar `F8`.
+5. Revisar el contenido, escribir un título y seleccionar `Guardar fragmento`.
+6. Abrir `Biblioteca` y seleccionar el fragmento para consultar su vista previa.
+7. Seleccionar Bloc de notas y presionar `F8`.
+8. Cerrar y reabrir TypeLess; seleccionar otra vez el fragmento en la biblioteca.
+
+Los botones `Editar` y `Eliminar` actúan sobre el fragmento seleccionado. Toda
+edición comienza en Flujo Seguro, aunque el fragmento se hubiera creado con
+Control Total. El borrado requiere confirmación.
+
+La base local se guarda en `%LOCALAPPDATA%/TypeLess/fragments.sqlite3`. DPAPI
+protege título y contenido con las credenciales del usuario de Windows. No se
+guarda una clave en el repositorio ni se garantiza recuperación desde otra
+cuenta o equipo. Las fechas y el modo de aprobación son metadatos sin cifrar.
+
+El filtro reconoce asignaciones de credenciales, claves privadas, algunos
+tokens y correos electrónicos. Una coincidencia en Flujo Seguro descarta toda
+la captura. El aviso solo muestra la categoría. Es una heurística con falsos
+positivos y negativos; no reemplaza la revisión. Control Total omite ese filtro
+para una captura o edición explícita, pero mantiene siempre el cifrado.
 
 En Bloc de notas, la inserción se realiza directamente sobre su control RichEdit
 activo. Esta ruta evita que los símbolos dependientes de Shift se alteren durante
@@ -81,7 +103,9 @@ deben evitarse durante la demostración de esta etapa.
 - [Línea base de requisitos](docs/requirements-baseline.md)
 - [Plan de entregas](docs/roadmap.md)
 - [Evidencia de la etapa 1](docs/evidence/stage-1.md)
+- [Evidencia de la etapa 2](docs/evidence/stage-2.md)
 - [Decisión de arquitectura ADR-0001](docs/adr/0001-aplicacion-escritorio-windows.md)
+- [Persistencia y filtrado ADR-0002](docs/adr/0002-persistencia-y-filtrado.md)
 - [Política de seguridad](SECURITY.md)
 
 ## Uso responsable
@@ -90,5 +114,5 @@ TypeLess investiga un uso controlado y transparente del registro de entradas de 
 
 ## Licencia
 
-Pendiente de definición antes de la publicación del repositorio.
+Pendiente de definición. El repositorio de trabajo es privado.
 

@@ -33,6 +33,11 @@ Salida alcanzada: `v0.1.0` y demostración reproducible.
 
 Fecha objetivo: 13 al 19 de octubre de 2026.
 
+Estado al 17 de octubre: implementación integrada en `feat/secure-storage`,
+con pruebas de cifrado real, reinicio en otro proceso, CRUD, filtrado y 100
+ciclos de biblioteca. La verificación manual de la nueva versión y el cierre
+`v0.2.0` están pendientes.
+
 - Repositorio SQLite.
 - Protección mediante DPAPI.
 - CRUD de fragmentos.
