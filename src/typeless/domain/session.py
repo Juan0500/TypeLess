@@ -44,6 +44,11 @@ class CaptureSession:
     _buffer: list[str] = field(default_factory=list, repr=False)
     _cursor: int = field(default=0, repr=False)
     _preferred_column: int | None = field(default=None, repr=False)
+    _mode: CaptureMode = field(default=CaptureMode.SAFE, repr=False)
+
+    @property
+    def mode(self) -> CaptureMode:
+        return self._mode
 
     @property
     def text(self) -> str:
@@ -63,6 +68,7 @@ class CaptureSession:
         self._buffer.clear()
         self._cursor = 0
         self._preferred_column = None
+        self._mode = mode
         self.state = (
             SessionState.CAPTURING_SAFE
             if mode is CaptureMode.SAFE
@@ -195,6 +201,7 @@ class CaptureSession:
         self._buffer.clear()
         self._cursor = 0
         self._preferred_column = None
+        self._mode = CaptureMode.SAFE
         self.state = SessionState.ERROR
 
     def reset_error(self) -> None:
@@ -205,6 +212,7 @@ class CaptureSession:
         self._buffer.clear()
         self._cursor = 0
         self._preferred_column = None
+        self._mode = CaptureMode.SAFE
         self.state = SessionState.IDLE
 
     def _insert(self, text: str) -> None:

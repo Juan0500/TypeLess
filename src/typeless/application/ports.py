@@ -4,6 +4,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from typeless.domain import InputEvent
+from typeless.domain.fragments import StoredFragment
 
 
 EventHandler = Callable[[InputEvent], None]
@@ -28,4 +29,20 @@ class HotkeyPort(Protocol):
     def start(self, on_activate: ActionHandler, on_error: ErrorHandler) -> None: ...
 
     def stop(self) -> None: ...
+
+
+class DataProtectorPort(Protocol):
+    def protect(self, data: bytes) -> bytes: ...
+
+    def unprotect(self, data: bytes) -> bytes: ...
+
+
+class FragmentRepositoryPort(Protocol):
+    def list_all(self) -> tuple[StoredFragment, ...]: ...
+
+    def get(self, identifier: str) -> StoredFragment: ...
+
+    def save(self, fragment: StoredFragment) -> None: ...
+
+    def delete(self, identifier: str) -> None: ...
 
