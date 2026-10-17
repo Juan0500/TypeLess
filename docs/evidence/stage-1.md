@@ -1,6 +1,6 @@
 # Evidencia de la etapa 1
 
-Fecha de corte: 6 de octubre de 2026.
+Fecha de corte: 12 de octubre de 2026.
 
 Versión de trabajo: `0.1.0.dev0` en la rama `feat/vertical-slice`.
 
@@ -22,7 +22,7 @@ terminadas funciones previstas para etapas posteriores.
 | T-02 | Aprobada | Pruebas de caracteres, espacios, Enter, Tab, Backspace, Supr y edición con las cuatro flechas, Inicio y Fin. | — |
 | T-03 | Aprobada | Pruebas de revisión editable y cancelación con descarte del buffer. | — |
 | T-04 | Aprobada | Pruebas de Control Total visible y retorno automático de la selección a Flujo Seguro. | — |
-| T-05 | Parcial | Casos de uso, registro exclusivo del atajo, ruta RichEdit para Bloc de notas y respaldo Unicode probados con dobles controlados. | Repetir el recorrido completo en Bloc de notas. |
+| T-05 | Aprobada | Inserción exacta confirmada mediante `F8` en Bloc de notas `11.2607.14.0`, además de las pruebas automatizadas de la ruta RichEdit. | — |
 | T-06 | Aprobada | Prueba explícita de descarte de eventos marcados como inyectados y estado `INYECTANDO`. | — |
 | T-07 | Pendiente | La transición es síncrona en el caso de uso. | Medir inicio y detención en Windows y registrar resultados. |
 | T-08 | Parcial | No existen logs de contenido y los errores visibles son genéricos. | Incorporar una comprobación automatizada antes del cierre del MVP. |
@@ -43,10 +43,22 @@ En Bloc de notas `11.2607.14.0`, los paquetes Unicode y la simulación de
 modificadores produjeron resultados variables con símbolos como `<` y `>`. La
 inspección de la ventana confirmó que el editor activo utiliza la clase
 `RichEditD2DPT` y responde a mensajes de texto Win32. La implementación actual
-usa inserción directa y reversible en ese control; su recorrido manual permanece
-pendiente de confirmación.
+usa inserción directa y reversible en ese control. El recorrido manual quedó
+confirmado.
 
-## Protocolo manual pendiente
+## Resultado manual de T-05
+
+| Campo | Resultado |
+|---|---|
+| Fecha | 12 de octubre de 2026 |
+| Versión de trabajo | `0.1.0.dev0` |
+| Aplicación destino | Bloc de notas `11.2607.14.0` |
+| Fragmento | HTML sintético de varias líneas |
+| Resultado esperado | Una inserción completa, ordenada y sin alteraciones |
+| Resultado observado | El fragmento se insertó correctamente mediante `F8` |
+| Estado | Aprobada |
+
+## Protocolo manual de regresión
 
 Usar únicamente un texto sintético que no contenga credenciales ni información
 personal.
@@ -63,5 +75,5 @@ personal.
    vuelva automáticamente a Flujo Seguro.
 7. Iniciar otra captura, cancelarla y comprobar que no se produzca fragmento.
 
-El resultado manual debe registrarse con fecha, versión, aplicación destino,
+Cada repetición debe registrarse con fecha, versión, aplicación destino,
 resultado esperado, resultado observado y observaciones.
