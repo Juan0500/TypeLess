@@ -1,6 +1,6 @@
 # Evidencia de la etapa 1
 
-Fecha de corte: 12 de octubre de 2026.
+Fecha de corte: 17 de octubre de 2026.
 
 Versión de trabajo: `0.1.0.dev0` en la rama `feat/vertical-slice`.
 
@@ -24,7 +24,7 @@ terminadas funciones previstas para etapas posteriores.
 | T-04 | Aprobada | Pruebas de Control Total visible y retorno automático de la selección a Flujo Seguro. | — |
 | T-05 | Aprobada | Inserción exacta confirmada mediante `F8` en Bloc de notas `11.2607.14.0`, además de las pruebas automatizadas de la ruta RichEdit. | — |
 | T-06 | Aprobada | Prueba explícita de descarte de eventos marcados como inyectados y estado `INYECTANDO`. | — |
-| T-07 | Pendiente | La transición es síncrona en el caso de uso. | Medir inicio y detención en Windows y registrar resultados. |
+| T-07 | Aprobada | En 20 ciclos reales, el máximo fue `30,410 ms` al iniciar y `6,509 ms` al detener, por debajo del límite de `1000 ms`. | — |
 | T-08 | Parcial | No existen logs de contenido y los errores visibles son genéricos. | Incorporar una comprobación automatizada antes del cierre del MVP. |
 
 ## Verificaciones ejecutadas
@@ -35,6 +35,8 @@ terminadas funciones previstas para etapas posteriores.
 - Renderizado real de la ventana en Windows y corrección de contraste para tema oscuro.
 - Identificación real del control `RichEditD2DPT` y prueba no destructiva de
   `EM_REPLACESEL` en Bloc de notas `11.2607.14.0`.
+- Medición de 20 ciclos reales de inicio y detención mediante la interfaz y el
+  listener de Windows.
 - Revisión de que el repositorio no contiene contenido capturado, bases de datos ni registros.
 
 ## Diagnóstico de compatibilidad
@@ -57,6 +59,22 @@ confirmado.
 | Resultado esperado | Una inserción completa, ordenada y sin alteraciones |
 | Resultado observado | El fragmento se insertó correctamente mediante `F8` |
 | Estado | Aprobada |
+
+## Resultado de rendimiento T-07
+
+Medición ejecutada el 17 de octubre de 2026 con un ciclo de calentamiento y 20
+ciclos registrados:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\measure_capture_latency.py --iterations 20
+```
+
+| Transición visible | Mínimo | Mediana | P95 | Máximo |
+|---|---:|---:|---:|---:|
+| Inicio de captura | 14,768 ms | 18,478 ms | 28,629 ms | 30,410 ms |
+| Detención y revisión | 1,485 ms | 2,224 ms | 3,264 ms | 6,509 ms |
+
+El máximo observado fue el `3,041 %` del límite provisional de un segundo.
 
 ## Protocolo manual de regresión
 
