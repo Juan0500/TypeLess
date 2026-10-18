@@ -7,13 +7,21 @@ from ctypes import wintypes
 from threading import Event, Lock, Thread, current_thread
 from typing import Protocol
 
-from typeless.application.ports import ActionHandler, ErrorHandler
+from typeless.application.ports import ActionHandler, ErrorHandler, ShortcutHandler
+from typeless.domain.shortcuts import (
+    DuplicateShortcutError, HotkeyRegistrationError, ShortcutBinding, ShortcutValidationError,
+)
 
 
 _HOTKEY_ID = 0x5459
 _MOD_NOREPEAT = 0x4000
 _VK_F8 = 0x77
 _WM_HOTKEY = 0x0312
+
+
+def shortcut_virtual_key(binding: ShortcutBinding) -> int:
+    key = binding.shortcut.key
+    return 0x70 + int(key[1:]) - 1 if key.startswith("F") and len(key) > 1 else ord(key)
 
 
 class HotkeyApi(Protocol):
@@ -84,7 +92,7 @@ class WindowsHotkeyApi:
 
 
 class WindowsGlobalHotkey:
-    """Reserva F8 y activa la inserción tras liberar la tecla."""
+    """Reserva F8 y las asociaciones en un único hilo de mensajes."""
 
     def __init__(
         self,
@@ -100,10 +108,26 @@ class WindowsGlobalHotkey:
         self._ready = Event()
         self._startup_error: RuntimeError | None = None
         self._lock = Lock()
+        self._bindings: tuple[ShortcutBinding, ...] = ()
+        self._on_shortcut: ShortcutHandler = lambda binding: None
 
     @property
     def shortcut(self) -> str:
         return self._shortcut
+
+    def configure(self, bindings: tuple[ShortcutBinding, ...], on_shortcut: ShortcutHandler) -> None:
+        bindings = tuple(bindings)
+        if any(not isinstance(binding, ShortcutBinding) or not binding.fragment_id for binding in bindings):
+            raise ShortcutValidationError("Se requiere una asociación válida.")
+        if len({binding.shortcut for binding in bindings}) != len(bindings):
+            raise DuplicateShortcutError()
+        if len({binding.fragment_id for binding in bindings}) != len(bindings):
+            raise ShortcutValidationError("Solo se admite un atajo por fragmento.")
+        with self._lock:
+            if self._thread is not None:
+                raise RuntimeError("Detén el registro antes de cambiar los atajos.")
+            self._bindings = bindings
+            self._on_shortcut = on_shortcut
 
     def start(self, on_activate: ActionHandler, on_error: ErrorHandler) -> None:
         with self._lock:
@@ -118,7 +142,7 @@ class WindowsGlobalHotkey:
             self._startup_error = None
             worker = Thread(
                 target=self._message_loop,
-                args=(on_activate, on_error),
+                args=(on_activate, on_error, self._bindings, self._on_shortcut),
                 name="typeless-hotkey-windows",
                 daemon=True,
             )
@@ -154,15 +178,27 @@ class WindowsGlobalHotkey:
                 self._thread_id = None
 
     def _message_loop(
-        self, on_activate: ActionHandler, on_error: ErrorHandler
+        self, on_activate: ActionHandler, on_error: ErrorHandler,
+        bindings: tuple[ShortcutBinding, ...], on_shortcut: ShortcutHandler,
     ) -> None:
-        registered = False
+        registered: list[int] = []
         try:
             self._thread_id = self._api.get_current_thread_id()
-            if not self._api.register_hotkey(_HOTKEY_ID, _MOD_NOREPEAT, _VK_F8):
-                self._startup_error = RuntimeError("F8 ya está ocupado por otra aplicación.")
-                return
-            registered = True
+            registrations = {_HOTKEY_ID: ("F8", _MOD_NOREPEAT, _VK_F8, (_VK_F8,), None)}
+            for offset, binding in enumerate(bindings, start=1):
+                virtual_key = shortcut_virtual_key(binding)
+                registrations[_HOTKEY_ID + offset] = (
+                    str(binding.shortcut), _MOD_NOREPEAT | 0x0002 | 0x0004,
+                    virtual_key, (virtual_key, 0x11, 0x10), binding,
+                )
+            for identifier, (combination, modifiers, key, _, _) in registrations.items():
+                if self._stop_requested.is_set():
+                    self._startup_error = RuntimeError("Se interrumpió el registro de atajos.")
+                    return
+                if not self._api.register_hotkey(identifier, modifiers, key):
+                    self._startup_error = HotkeyRegistrationError(combination)
+                    return
+                registered.append(identifier)
             self._ready.set()
             while not self._stop_requested.is_set():
                 status, message, parameter = self._api.get_message()
@@ -171,14 +207,18 @@ class WindowsGlobalHotkey:
                 if status < 0:
                     self._report_error(on_error)
                     return
-                if message != _WM_HOTKEY or parameter != _HOTKEY_ID:
+                if message != _WM_HOTKEY or parameter not in registrations:
                     continue
-                if not self._wait_for_release():
+                _, _, _, release_keys, binding = registrations[parameter]
+                if not self._wait_for_release(release_keys):
                     return
                 try:
                     if self._stop_requested.wait(timeout=self._release_delay):
                         return
-                    on_activate()
+                    if binding is None:
+                        on_activate()
+                    else:
+                        on_shortcut(binding)
                 except Exception:
                     self._report_error(on_error)
         except Exception:
@@ -187,9 +227,9 @@ class WindowsGlobalHotkey:
             elif not self._stop_requested.is_set():
                 self._report_error(on_error)
         finally:
-            if registered:
+            for identifier in reversed(registered):
                 try:
-                    self._api.unregister_hotkey(_HOTKEY_ID)
+                    self._api.unregister_hotkey(identifier)
                 except Exception:
                     self._report_error(on_error)
             self._ready.set()
@@ -201,10 +241,10 @@ class WindowsGlobalHotkey:
         except Exception:
             pass
 
-    def _wait_for_release(self) -> bool:
+    def _wait_for_release(self, keys: tuple[int, ...] = (_VK_F8,)) -> bool:
         if self._stop_requested.is_set():
             return False
-        while self._api.is_key_pressed(_VK_F8):
+        while any(self._api.is_key_pressed(key) for key in keys):
             if self._stop_requested.wait(timeout=0.01):
                 return False
         return True

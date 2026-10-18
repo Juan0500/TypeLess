@@ -67,5 +67,7 @@ antes de insertar, y los estados de captura/revisión/error/cierre bloquean el u
 
 1. Modelo y persistencia: 103 pruebas locales aprobadas, incluidas migración
    desde esquema 1, preservación de BLOB DPAPI y reinicio en otro proceso.
-2. Registro nativo e integración de aplicación: por verificar.
+2. Registro e integración de aplicación: 121 pruebas locales aprobadas con
+   dobles de la API de atajos, SQLite/DPAPI reales y errores concurrentes.
+   Falta la comprobación del registro real en Windows y la inserción externa.
 3. Interfaz y compatibilidad manual externa: por verificar.

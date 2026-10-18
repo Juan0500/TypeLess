@@ -31,7 +31,7 @@ class Shortcut:
     key: str
 
     def __post_init__(self) -> None:
-        if self.key not in _KEYS:
+        if not isinstance(self.key, str) or self.key not in _KEYS:
             raise ShortcutValidationError("Usa Ctrl+Shift y una letra, un número o F1 a F11.")
 
     @classmethod
@@ -51,3 +51,7 @@ class Shortcut:
 class ShortcutBinding:
     fragment_id: str
     shortcut: Shortcut
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.fragment_id, str) or not self.fragment_id or not isinstance(self.shortcut, Shortcut):
+            raise ShortcutValidationError("Se requiere un fragmento y un atajo válidos.")

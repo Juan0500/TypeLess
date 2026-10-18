@@ -18,16 +18,24 @@ class FakeHotkeyApi:
         self.registered = False
         self.unregistered = False
         self.registered_call: tuple[int, int, int] | None = None
+        self.registrations: dict[int, tuple[int, int]] = {}
+        self.unregistered_ids: list[int] = []
+        self.blocked_keys: set[int] = set()
 
     def register_hotkey(self, identifier: int, modifiers: int, key: int) -> bool:
         self.registered_call = (identifier, modifiers, key)
-        self.registered = self.registration_succeeds
-        return self.registration_succeeds
+        self.registered = self.registration_succeeds and key not in self.blocked_keys
+        if self.registered:
+            self.registrations[identifier] = (modifiers, key)
+        return self.registered
 
     def unregister_hotkey(self, identifier: int) -> None:
         self.unregistered = True
+        self.unregistered_ids.append(identifier)
+        self.registrations.pop(identifier, None)
 
     def get_current_thread_id(self) -> int:
+        self.messages = Queue()
         return 1
 
     def get_message(self) -> tuple[int, int, int]:

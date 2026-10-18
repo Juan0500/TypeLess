@@ -49,6 +49,12 @@ class FakeHotkey:
     def __init__(self) -> None:
         self.on_activate = None
         self.active = False
+        self.bindings = ()
+        self.on_shortcut = None
+
+    def configure(self, bindings, on_shortcut) -> None:
+        self.bindings = bindings
+        self.on_shortcut = on_shortcut
 
     def start(self, on_activate, on_error) -> None:
         self.on_activate = on_activate

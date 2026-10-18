@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from threading import Event, RLock
 
 from typeless.application.library import FragmentLibrary
+from typeless.domain.shortcuts import (
+    DuplicateShortcutError, HotkeyRegistrationError, Shortcut, ShortcutBinding,
+)
 from typeless.domain.fragments import (
     FragmentNotFoundError,
     FragmentSummary,
@@ -83,6 +86,8 @@ class TypeLessApplication:
         self._injection_done = Event()
         self._injection_done.set()
         self._injection_suspensions = 0
+        self._hotkey_generation = 0
+        self._shortcut_update_in_progress = False
 
     @property
     def shortcut(self) -> str:
@@ -115,26 +120,61 @@ class TypeLessApplication:
                 self._injection_suspensions -= 1
 
     def start_services(self) -> None:
-        with self._service_start_lock:
+        with self._service_start_lock, self.suspend_injection():
             with self._lock:
-                if self._closing:
+                if self._closing or self._session.state is not SessionState.IDLE:
                     return
                 self._services_requested = True
             try:
-                self._hotkey.start(self.request_injection, self._handle_hotkey_error)
+                with self._lock:
+                    self._load_library()
+                    bindings = self._bindings_for(self._fragments)
+                self._restart_hotkeys(bindings)
+            except HotkeyRegistrationError as error:
+                self._set_error(str(error))
+                return
+            except (StorageError, FragmentNotFoundError):
+                self._set_error("No fue posible abrir la biblioteca protegida.")
+                return
             except Exception:
                 self._set_error("No fue posible registrar el atajo global.")
                 return
-            self.refresh_library()
+        self._notify()
+
+    def _load_library(self) -> None:
+        if self._library is not None:
+            self._fragments = self._library.summaries()
+            if not any(item.identifier == self._selected_fragment_id for item in self._fragments):
+                self._selected_fragment_id = None
+
+    @staticmethod
+    def _bindings_for(fragments: tuple[FragmentSummary, ...]) -> tuple[ShortcutBinding, ...]:
+        return tuple(sorted(
+            (ShortcutBinding(item.identifier, item.shortcut) for item in fragments if item.shortcut is not None),
+            key=lambda binding: str(binding.shortcut),
+        ))
+
+    def _restart_hotkeys(self, bindings: tuple[ShortcutBinding, ...]) -> None:
+        with self._lock:
+            self._ensure_open()
+            self._hotkey_generation += 1
+            generation = self._hotkey_generation
+        self._hotkey.stop()
+        self._hotkey.configure(bindings, lambda binding: self.request_injection(binding, generation))
+        self._hotkey.start(
+            lambda: self.request_injection(generation=generation),
+            lambda: self._handle_hotkey_error(generation),
+        )
 
     def refresh_library(self) -> None:
         if self._library is None or self._closing:
             return
+        if self._services_requested:
+            self.start_services()
+            return
         try:
             with self._lock:
-                self._fragments = self._library.summaries()
-                if not any(item.identifier == self._selected_fragment_id for item in self._fragments):
-                    self._selected_fragment_id = None
+                self._load_library()
         except (StorageError, FragmentNotFoundError):
             self._set_error("No fue posible abrir la biblioteca protegida.")
             return
@@ -253,23 +293,85 @@ class TypeLessApplication:
         return saved is not None
 
     def delete_fragment(self, identifier: str) -> None:
-        with self._lock:
-            self._require_library_idle()
+        self._change_shortcut(identifier, None, delete=True)
+
+    def assign_shortcut(self, identifier: str, combination: str | None) -> bool:
+        shortcut = Shortcut.parse(combination) if combination is not None else None
+        return self._change_shortcut(identifier, shortcut)
+
+    def _restore_hotkeys(self, bindings: tuple[ShortcutBinding, ...]) -> bool:
+        try:
+            self._restart_hotkeys(bindings)
+            return True
+        except Exception:
+            self._set_error("No fue posible restaurar los atajos. Restablece antes de continuar.")
+            return False
+
+    def _change_shortcut(self, identifier: str, shortcut: Shortcut | None, delete: bool = False) -> bool:
+        with self._service_start_lock:
+            with self._lock:
+                self._require_library_idle()
+                summary = next((item for item in self._fragments if item.identifier == identifier), None)
+                if summary is None:
+                    raise FragmentNotFoundError()
+                if shortcut is not None and any(
+                    item.identifier != identifier and item.shortcut == shortcut for item in self._fragments
+                ):
+                    raise DuplicateShortcutError()
+                if not delete and summary.shortcut == shortcut:
+                    return True
+                candidate = tuple(
+                    replace(item, shortcut=shortcut) if item.identifier == identifier else item
+                    for item in self._fragments if not (delete and item.identifier == identifier)
+                )
+                previous_bindings = self._bindings_for(self._fragments)
+                candidate_bindings = self._bindings_for(candidate)
+                reconfigure = self._services_requested and previous_bindings != candidate_bindings
+                self._shortcut_update_in_progress = True
             try:
-                self._library.delete(identifier)
-            except (StorageError, FragmentNotFoundError):
-                self._session.fail()
-                self._error_message = "No fue posible eliminar el fragmento."
-            else:
-                self._fragments = tuple(item for item in self._fragments if item.identifier != identifier)
-                if self._selected_fragment_id == identifier:
-                    self._selected_fragment_id = None
-                self._notice_message = "Fragmento eliminado de la biblioteca."
-        self._notify()
+                if reconfigure:
+                    try:
+                        self._restart_hotkeys(candidate_bindings)
+                    except Exception as error:
+                        restored = self._restore_hotkeys(previous_bindings)
+                        with self._lock:
+                            if restored and not self._closing and self._session.state is SessionState.IDLE:
+                                self._notice_message = (
+                                    str(error) if isinstance(error, HotkeyRegistrationError)
+                                    else "No fue posible registrar la configuración solicitada."
+                                ) + " No se guardó el cambio; se restauraron los atajos anteriores."
+                        return False
+                try:
+                    with self._lock:
+                        self._ensure_open()
+                        if self._session.state is not SessionState.IDLE:
+                            raise InvalidTransitionError("Los atajos no están disponibles.")
+                        if delete:
+                            self._library.delete(identifier)
+                            self._fragments = candidate
+                            if self._selected_fragment_id == identifier:
+                                self._selected_fragment_id = None
+                            self._notice_message = "Fragmento y atajo eliminados de la biblioteca."
+                        else:
+                            updated = self._library.assign_shortcut(
+                                identifier, str(shortcut) if shortcut is not None else None,
+                            )
+                            self._remember_summary(updated)
+                            self._notice_message = "Atajo guardado." if shortcut else "Asociación de atajo eliminada."
+                except (StorageError, FragmentNotFoundError, InvalidTransitionError, DuplicateShortcutError):
+                    if reconfigure:
+                        self._restore_hotkeys(previous_bindings)
+                    self._set_error("No fue posible guardar el cambio en la biblioteca protegida.")
+                    return False
+                return True
+            finally:
+                with self._lock:
+                    self._shortcut_update_in_progress = False
+                self._notify()
 
     def _require_library_idle(self) -> None:
         self._ensure_open()
-        if self._session.state is not SessionState.IDLE:
+        if self._session.state is not SessionState.IDLE or self._shortcut_update_in_progress:
             raise InvalidTransitionError("La biblioteca solo puede modificarse en estado inactivo.")
         if self._library is None:
             raise FragmentValidationError("La biblioteca protegida no está disponible.")
@@ -302,24 +404,31 @@ class TypeLessApplication:
                 self._error_message = None
         self._notify()
 
-    def request_injection(self) -> None:
+    def request_injection(self, binding: ShortcutBinding | None = None, generation: int | None = None) -> None:
         with self._lock:
             if (
-                self._closing or self._injection_suspensions
+                self._closing or self._injection_suspensions or self._shortcut_update_in_progress
+                or (generation is not None and generation != self._hotkey_generation)
                 or not self._injection_done.is_set()
                 or self._session.state is not SessionState.IDLE
             ):
                 return
             if self._library is not None:
-                if self._selected_fragment_id is None:
+                identifier = binding.fragment_id if binding is not None else self._selected_fragment_id
+                if identifier is None:
                     return
                 try:
-                    fragment = self._library.get(self._selected_fragment_id).text
+                    stored = self._library.get(identifier)
+                    if binding is not None and stored.summary.shortcut != binding.shortcut:
+                        return
+                    fragment = stored.text
                 except (StorageError, FragmentNotFoundError):
                     self._session.fail()
                     self._error_message = "No fue posible recuperar el fragmento protegido."
                     fragment = None
             else:
+                if binding is not None:
+                    return
                 fragment = self._fragment
             if fragment is not None:
                 self._error_message = None
@@ -351,6 +460,7 @@ class TypeLessApplication:
             if self._shutdown_complete:
                 return True
             self._closing = True
+            self._hotkey_generation += 1
             self._capture_generation += 1
             self._fragment = None
             self._selected_fragment_id = None
@@ -388,7 +498,7 @@ class TypeLessApplication:
     def reset_error(self) -> None:
         with self._lock:
             if (
-                self._closing or self._cleanup_in_progress
+                self._closing or self._cleanup_in_progress or self._shortcut_update_in_progress
                 or not self._injection_done.is_set()
                 or self._session.state is not SessionState.ERROR
             ):
@@ -404,11 +514,6 @@ class TypeLessApplication:
             retry_hotkey = self._services_requested
         self._notify()
         if retry_hotkey:
-            try:
-                self._hotkey.stop()
-            except Exception:
-                self._set_error("No fue posible liberar el atajo global.")
-                return
             self.start_services()
         else:
             self.refresh_library()
@@ -445,12 +550,15 @@ class TypeLessApplication:
     def _handle_capture_error(self, generation: int) -> None:
         self._set_error("La captura se interrumpió de forma inesperada.", generation)
 
-    def _handle_hotkey_error(self) -> None:
-        self._set_error("El atajo global dejó de estar disponible.")
+    def _handle_hotkey_error(self, generation: int | None = None) -> None:
+        self._set_error("El atajo global dejó de estar disponible.", hotkey_generation=generation)
 
-    def _set_error(self, message: str, generation: int | None = None) -> None:
+    def _set_error(self, message: str, generation: int | None = None, hotkey_generation: int | None = None) -> None:
         with self._lock:
-            if self._closing or (generation is not None and generation != self._capture_generation):
+            if (
+                self._closing or (generation is not None and generation != self._capture_generation)
+                or (hotkey_generation is not None and hotkey_generation != self._hotkey_generation)
+            ):
                 return
             self._capture_generation += 1
             self._session.fail()
