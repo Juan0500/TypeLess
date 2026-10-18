@@ -70,4 +70,7 @@ antes de insertar, y los estados de captura/revisión/error/cierre bloquean el u
 2. Registro e integración de aplicación: 121 pruebas locales aprobadas con
    dobles de la API de atajos, SQLite/DPAPI reales y errores concurrentes.
    Falta la comprobación del registro real en Windows y la inserción externa.
-3. Interfaz y compatibilidad manual externa: por verificar.
+3. Interfaz: 130 pruebas locales aprobadas, incluidas nueve pruebas nuevas de
+   Qt fuera de pantalla. Comprobación nativa y compatibilidad manual externa
+   todavía pendientes; la primera ejecución del script no pudo reservar una
+   combinación y no se declara aprobada.

@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 from typeless.application import ApplicationSnapshot, TypeLessApplication
 from typeless.domain.fragments import FragmentNotFoundError, FragmentValidationError
 from typeless.ui.fragment_dialog import FragmentDialog
+from typeless.ui.shortcut_dialog import ShortcutDialog
 from typeless.domain import (
     CaptureMode,
     EmptyCaptureError,
@@ -224,11 +225,15 @@ class MainWindow(QMainWindow):
         self._delete_button = QPushButton("Eliminar")
         self._delete_button.setObjectName("deleteFragmentButton")
         self._refresh_button = QPushButton("Actualizar biblioteca")
+        self._shortcut_button = QPushButton("Atajo…")
+        self._shortcut_button.setObjectName("assignShortcutButton")
         self._edit_button.clicked.connect(self._edit_fragment)
         self._delete_button.clicked.connect(self._delete_fragment)
         self._refresh_button.clicked.connect(self._refresh_library)
+        self._shortcut_button.clicked.connect(self._edit_shortcut)
         buttons.addWidget(self._edit_button)
         buttons.addWidget(self._delete_button)
+        buttons.addWidget(self._shortcut_button)
         buttons.addWidget(self._refresh_button)
         layout.addLayout(buttons)
 
@@ -249,8 +254,23 @@ class MainWindow(QMainWindow):
         if snapshot.state is not SessionState.IDLE or snapshot.selected_fragment_id is None:
             self._library_preview.clear()
             return
-        fragment = self._application.read_fragment(snapshot.selected_fragment_id)
+        try:
+            fragment = self._application.read_fragment(snapshot.selected_fragment_id)
+        except (InvalidTransitionError, FragmentValidationError):
+            self._library_preview.clear()
+            return
         self._library_preview.setPlainText(fragment.text if fragment else "")
+
+    def _edit_shortcut(self) -> None:
+        snapshot = self._application.snapshot
+        summary = next((item for item in snapshot.fragments if item.identifier == snapshot.selected_fragment_id), None)
+        if summary is None or snapshot.state is not SessionState.IDLE or snapshot.shutting_down:
+            return
+        dialog = ShortcutDialog(self._application, summary, self)
+        with self._application.suspend_injection():
+            dialog.exec()
+        dialog.deleteLater()
+        self._show_selected_preview()
 
     def _tab_changed(self, index: int) -> None:
         if index == 1:
@@ -409,6 +429,7 @@ class MainWindow(QMainWindow):
         self._library_list.setEnabled(library_enabled)
         self._edit_button.setEnabled(library_enabled and snapshot.fragment_available)
         self._delete_button.setEnabled(library_enabled and snapshot.fragment_available)
+        self._shortcut_button.setEnabled(library_enabled and snapshot.fragment_available)
         self._refresh_button.setEnabled(library_enabled)
         if snapshot.fragments != self._library_signature:
             self._library_signature = snapshot.fragments
@@ -416,7 +437,8 @@ class MainWindow(QMainWindow):
             self._library_list.clear()
             for summary in snapshot.fragments:
                 mode_name = "Control Total" if summary.mode is CaptureMode.TOTAL_CONTROL else "Flujo Seguro"
-                item = QListWidgetItem(f"{summary.title} · {mode_name}")
+                shortcut_name = str(summary.shortcut) if summary.shortcut else "Sin atajo propio"
+                item = QListWidgetItem(f"{summary.title} · {mode_name} · {shortcut_name}")
                 item.setData(Qt.ItemDataRole.UserRole, summary.identifier)
                 self._library_list.addItem(item)
             self._library_list.blockSignals(False)
