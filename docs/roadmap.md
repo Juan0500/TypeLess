@@ -35,8 +35,8 @@ Fecha objetivo: 13 al 19 de octubre de 2026.
 
 Estado al 17 de octubre: implementación integrada en `feat/secure-storage`,
 con pruebas de cifrado real, reinicio en otro proceso, CRUD, filtrado y 100
-ciclos de biblioteca. La verificación manual de la nueva versión y el cierre
-`v0.2.0` están pendientes.
+ciclos de biblioteca. El usuario confirmó el recorrido manual y se cerró
+la versión `v0.2.0`.
 
 - Repositorio SQLite.
 - Protección mediante DPAPI.
@@ -44,7 +44,7 @@ ciclos de biblioteca. La verificación manual de la nueva versión y el cierre
 - Filtrado preventivo.
 - Flujo Seguro y Control Total.
 
-Salida prevista: `v0.2.0`.
+Salida alcanzada: `v0.2.0`.
 
 ## Etapa 3 — MVP estable
 

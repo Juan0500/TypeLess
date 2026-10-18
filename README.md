@@ -13,11 +13,10 @@ El sistema se diseña con privacidad por defecto:
 
 ## Estado del proyecto
 
-La versión estable `v0.1.0` conserva la demostración en memoria. La rama
-`feat/secure-storage`, versión `0.2.0.dev0`, incorpora una biblioteca SQLite con
-títulos y contenido cifrados por DPAPI, filtrado preventivo y edición de
-fragmentos. Su cierre como `v0.2.0` requiere la comprobación manual del recorrido
-en Bloc de notas y VS Code.
+La versión estable `v0.2.0` incorpora una biblioteca SQLite con títulos y
+contenido cifrados por DPAPI, filtrado preventivo y edición de fragmentos.
+El recorrido manual fue confirmado por el usuario. La versión anterior
+`v0.1.0` conserva la demostración en memoria.
 
 ## Alcance del primer prototipo demostrable
 

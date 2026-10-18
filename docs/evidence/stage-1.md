@@ -24,7 +24,7 @@ terminadas funciones previstas para etapas posteriores.
 | T-04 | Aprobada | Pruebas de Control Total visible y retorno automático de la selección a Flujo Seguro. | — |
 | T-05 | Aprobada | Inserción exacta confirmada mediante `F8` en Bloc de notas `11.2607.14.0`, además de las pruebas automatizadas de la ruta RichEdit. | — |
 | T-06 | Aprobada | Prueba explícita de descarte de eventos marcados como inyectados y estado `INYECTANDO`. | — |
-| T-07 | Aprobada | En 20 ciclos reales, el máximo fue `30,410 ms` al iniciar y `6,509 ms` al detener, por debajo del límite de `1000 ms`. | — |
+| T-07 | Parcial | La etiqueta Qt cambió por debajo de `1000 ms` en 20 ciclos programáticos. | Medir desde la acción humana hasta la presentación en pantalla. |
 | T-08 | Aprobada | Pruebas de fallos en captura e inserción confirman que el contenido no aparece en el estado visible, `stdout` ni `stderr`; el código de ejecución no genera logs. | — |
 
 ## Verificaciones ejecutadas
@@ -75,6 +75,9 @@ ciclos registrados:
 | Detención y revisión | 1,485 ms | 2,224 ms | 3,264 ms | 6,509 ms |
 
 El máximo observado fue el `3,041 %` del límite provisional de un segundo.
+La auditoría del 18 de octubre precisó el alcance: se midió la actualización
+programática de la etiqueta, sin mostrar la ventana ni medir su pintura. Se
+conservan las cifras como verificación técnica parcial de RNF-07.
 
 ## Resultado de privacidad T-08
 

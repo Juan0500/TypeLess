@@ -2,7 +2,7 @@
 
 Fecha de corte: 17 de octubre de 2026.
 
-Versión de trabajo: `0.2.0.dev0`, rama `feat/secure-storage`.
+Versión cerrada: `0.2.0`, rama `feat/secure-storage`.
 
 ## Alcance implementado
 
@@ -14,7 +14,7 @@ o edición elegida y mantiene el cifrado.
 
 La interfaz permite listar, consultar, editar, eliminar y elegir el fragmento
 que se insertará mediante `F8`. Los atajos individuales configurables siguen
-reservados para etapa 3. No se ha creado el tag `v0.2.0`.
+reservados para etapa 3. Cierre identificado por el tag `v0.2.0`.
 
 ## Verificaciones
 
@@ -29,7 +29,7 @@ Suite local: 62 pruebas aprobadas con Python 3.12 en Windows.
 | E2-05: recuperación tras reinicio | RF-07, RF-13, RNF-05 | Aprobado automáticamente | Un segundo proceso Python recupera y descifra el fragmento exacto. |
 | E2-06: datos dañados | RNF-11, RNF-12 | Aprobado automáticamente | Ciphertext inválido, intercambio de payloads y versión desconocida generan errores controlados. |
 | E2-07: repetición | RNF-08, alcance biblioteca | Aprobado automáticamente | 100 ciclos consecutivos de alta, lectura, edición y borrado con DPAPI real. |
-| E2-08: recorrido en aplicaciones destino | RF-14, RNF-06 | Pendiente manual | Guardar, reiniciar, seleccionar e insertar en Bloc de notas y VS Code. |
+| E2-08: recorrido en aplicaciones destino | RF-14, RNF-06 | Aprobado manualmente | El usuario confirmó el funcionamiento del recorrido propuesto de guardado, reinicio e inserción desde la biblioteca. |
 
 Las pruebas usan datos sintéticos y bases temporales. Las dos pestañas de la
 interfaz se renderizaron e inspeccionaron visualmente. Las pruebas de interfaz
@@ -43,7 +43,14 @@ acceso y correo electrónico. Un ejemplo de contraseña en código puede ser un
 falso positivo. Una cadena confidencial sin etiqueta puede ser un falso
 negativo. Estos límites deben mantenerse en la discusión del artículo.
 
-## Protocolo manual pendiente
+## Confirmación manual
+
+El 17 de octubre de 2026 el usuario confirmó que la versión entregada funciona
+y autorizó continuar con la siguiente etapa. La suite remota también fue
+aprobada en Windows con Python 3.12 y 3.14:
+[ejecución de CI](https://github.com/Juan0500/TypeLess/actions/runs/39072992911).
+
+## Protocolo manual de regresión
 
 1. Cerrar cualquier instancia anterior y ejecutar la versión de esta rama.
 2. Capturar un HTML sintético; detener, escribir un título y guardar.
@@ -58,5 +65,5 @@ negativo. Estos límites deben mantenerse en la discusión del artículo.
    captura en Flujo Seguro. Usar exclusivamente valores ficticios.
 9. Eliminar el fragmento de prueba y comprobar que ya no se ofrece para insertar.
 
-Registrar fecha, versión, aplicaciones destino y resultado observado. El
-cierre de etapa depende de ese resultado, no solo de la suite automatizada.
+Para futuras repeticiones, registrar fecha, versión, aplicaciones destino y
+resultado observado.
