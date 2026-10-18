@@ -79,11 +79,29 @@ mismo atajo.
 
 ## Reglas de concurrencia
 
-- El callback de captura no ejecutará operaciones de interfaz, filtrado o persistencia.
-- Los eventos admitidos se enviarán a una cola de eventos fuera del callback.
-- La interfaz consumirá resultados mediante señales o mensajes seguros para su hilo.
-- Una excepción del adaptador llevará la sesión a `ERROR` y eliminará el buffer volátil.
-- Los eventos generados por el motor de inyección no se incorporarán a una captura.
+- El callback de captura solo normaliza y encola; no ejecuta interfaz, filtrado
+  ni persistencia. Sus excepciones se contienen y comunican sin su texto.
+- Cada captura tiene una generación propia en el adaptador y en la aplicación;
+  callbacks atrasados de sesiones anteriores se descartan.
+- La detención impide entradas nuevas, detiene el listener y drena los eventos
+  ya admitidos. Si un recurso no termina, se conserva su referencia y se informa
+  error en vez de afirmar que fue liberado.
+- La interfaz recibe snapshots por señales Qt con una revisión creciente;
+  ignora las revisiones anteriores a la última aplicada.
+- Un fallo de captura o atajo invalida la generación, borra el buffer y trata
+  de detener la captura antes de permitir restablecer el estado.
+- El inicio de servicios se serializa con la limpieza de cierre. El cierre
+  rechaza acciones nuevas, espera la inserción activa y se puede reintentar si
+  un recurso no quedó liberado. No se fuerza la terminación de hilos.
+- Restablecer un error no habilita otra captura mientras una inserción previa
+  siga ejecutándose. Los diálogos modales de edición/borrado suspenden nuevas
+  inserciones por atajo.
+- Los eventos marcados como inyectados se descartan. La inserción solo comienza
+  desde INACTIVO y no funciona durante captura, revisión, error o cierre.
+
+Las esperas de finalización de hilos e inserción tienen timeout; esto no
+garantiza cancelar una llamada nativa que deje de responder. Las pruebas
+simulan fallos controlados; la compatibilidad externa requiere ensayo manual.
 
 ## Entradas admitidas en el MVP
 

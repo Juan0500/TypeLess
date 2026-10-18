@@ -18,6 +18,11 @@ contenido cifrados por DPAPI, filtrado preventivo y edición de fragmentos.
 El recorrido manual fue confirmado por el usuario. La versión anterior
 `v0.1.0` conserva la demostración en memoria.
 
+La rama `fix/lifecycle-stability` desarrolla `0.2.1.dev0`: corrige arranque,
+recuperación de errores, cierre y concurrencia antes de ampliar el MVP. La
+auditoría y la evidencia de esta fase están enlazadas al final. Los atajos por
+fragmento todavía no están implementados: se conserva el F8 provisional.
+
 ## Alcance del primer prototipo demostrable
 
 La primera demostración cubrirá este flujo:
@@ -72,8 +77,9 @@ la captura. El aviso solo muestra la categoría. Es una heurística con falsos
 positivos y negativos; no reemplaza la revisión. Control Total omite ese filtro
 para una captura o edición explícita, pero mantiene siempre el cifrado.
 
-En Bloc de notas, la inserción se realiza directamente sobre su control RichEdit
-activo. Esta ruta evita que los símbolos dependientes de Shift se alteren durante
+En Bloc de notas, la inserción se realiza directamente sobre un control RichEdit
+visible. Está pendiente verificar el foco con diálogos de búsqueda abiertos.
+Esta ruta evita que los símbolos dependientes de Shift se alteren durante
 el procesamiento. Las demás aplicaciones reciben eventos Unicode secuenciales.
 Ninguna de las dos estrategias utiliza el portapapeles.
 
@@ -96,6 +102,18 @@ deben evitarse durante la demostración de esta etapa.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
+La suite de esta fase contiene 90 pruebas. Combina dobles de captura/inserción,
+Qt fuera de pantalla y SQLite/DPAPI reales. No sustituye la comprobación manual
+en aplicaciones externas. La prueba nativa opcional de inicio y detención del
+listener se ejecuta en Windows con:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\check_capture_lifecycle.py --cycles 20
+```
+
+Este script activa el listener únicamente durante los ciclos solicitados,
+descarta las entradas y no comprueba la exactitud del texto capturado.
+
 ## Documentación
 
 - [Arquitectura inicial](docs/architecture.md)
@@ -103,6 +121,9 @@ deben evitarse durante la demostración de esta etapa.
 - [Plan de entregas](docs/roadmap.md)
 - [Evidencia de la etapa 1](docs/evidence/stage-1.md)
 - [Evidencia de la etapa 2](docs/evidence/stage-2.md)
+- [Auditoría y seguimiento técnico](docs/technical-followup.md)
+- [Matriz de trazabilidad](docs/traceability.md)
+- [Evidencia de estabilización](docs/evidence/phase-1-stability.md)
 - [Decisión de arquitectura ADR-0001](docs/adr/0001-aplicacion-escritorio-windows.md)
 - [Persistencia y filtrado ADR-0002](docs/adr/0002-persistencia-y-filtrado.md)
 - [Política de seguridad](SECURITY.md)

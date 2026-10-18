@@ -50,9 +50,46 @@ Cada corrección debe quedar vinculada a una prueba y un commit. Los atajos por
 fragmento se implementarán después de resolver los hallazgos de prioridad alta,
 con migración que preserve el esquema y los datos existentes.
 
+## Resultado de estabilización — 18 de octubre
+
+La base quedó preservada en `e31140b`, tag `v0.2.0`, publicado en el repositorio
+privado. Las correcciones posteriores se desarrollan en
+`fix/lifecycle-stability`, versión `0.2.1.dev0`. No se sustituyó la base SQLite
+del usuario ni se modificó el adaptador de inserción `windows_text.py`.
+
+| Hallazgo | Estado técnico | Regresión/evidencia |
+|---|---|---|
+| EST-01 | Corregido para los fallos de arranque y detención ensayados | `CaptureLifecycleTests`; 20 ciclos nativos Windows sin guardar entradas |
+| EST-02 | Corregido: error invalida sesión y solicita liberar captura | `test_capture_error_stops_listener`, `test_failed_cleanup_keeps_error_until_resources_are_released` |
+| EST-03 | Corregido: generaciones y rechazo de operaciones al cerrar | Callbacks viejos de aplicación/adaptador, cierre idempotente y arranque concurrente en `test_lifecycle.py` |
+| EST-04 | Corregido: restablecer vuelve a registrar F8 si los servicios estaban solicitados | `test_reset_retries_failed_hotkey_registration` |
+| EST-05 | Corregido en los casos concurrentes ensayados | Espera de inserción, preservación de ERROR y bloqueo de restablecimiento durante inserción |
+| EST-06 | Corregido: espera posterior a F8 cancelable | `test_stop_interrupts_release_delay_without_activation` |
+| EST-07 | Corregido: UI descarta revisiones antiguas | `test_older_snapshot_cannot_restore_discarded_review` |
+| EST-08 | Corregido: suspensión de nuevas inserciones y transiciones rechazadas sin escapar de Qt | `test_insertion_is_suspended_during_modal_operations`, `test_dialog_handles_state_change_before_save` |
+| EST-09 | Verificado: actualización rechazada no altera el fragmento previo | `test_rejected_sqlite_update_preserves_previous_fragment`, SQLite/DPAPI reales |
+| EST-10 | Pendiente de reproducción manual | No se modificó la ruta estable de Bloc de notas; ensayar foco en editor/búsqueda |
+
+Otras regresiones: un modo inválido ya no se interpreta como Control Total;
+se prueban la cancelación del borrado, un consumidor de snapshots que falla,
+un registro nativo que lanza una excepción y un cierre que necesita reintento.
+
+Resultado local: **90 pruebas aprobadas**, Python 3.12.14 en Windows. Incluye
+100 ciclos de aplicación con captura e inserción simuladas, además de los 100
+ciclos CRUD con SQLite/DPAPI reales ya existentes. Son ensayos distintos;
+ninguno equivale a 100 inserciones reales en Bloc de notas o VS Code.
+
+CI remota del commit de código `633e54a`: 90 pruebas aprobadas tanto con Python
+3.12 como con 3.14 sobre Windows, [ejecución 39163198757](https://github.com/Juan0500/TypeLess/actions/runs/39163198757).
+La versión instalada y el módulo se sincronizaron en `0.2.1.dev0`.
+
+Detalle, comandos, riesgos y tareas restantes:
+[evidencia de fase 1](evidence/phase-1-stability.md).
+
 ## Preparación para revisión académica
 
 La base permite una demostración guiada de captura, revisión, biblioteca
-cifrada y reutilización por F8. La auditoría exige reforzar los caminos de error
-y cierre antes de ampliar los atajos. La evaluación comparativa de productividad
-no fue ejecutada y la aprobación académica de los requisitos sigue pendiente.
+cifrada y reutilización por F8. Se reforzaron los caminos de error y cierre;
+antes de presentar esta rama debe repetirse el recorrido manual en ambas
+aplicaciones. La evaluación comparativa de productividad no fue ejecutada y
+la aprobación académica de los requisitos sigue pendiente.
