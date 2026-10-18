@@ -36,6 +36,8 @@ class FragmentLibrary:
         mode: CaptureMode = CaptureMode.SAFE,
         identifier: str | None = None,
     ) -> StoredFragment:
+        if not isinstance(mode, CaptureMode):
+            raise FragmentValidationError("Se requiere un modo de guardado válido.")
         title = title.strip()
         if not title or len(title) > 120:
             raise FragmentValidationError("El título debe tener entre 1 y 120 caracteres.")

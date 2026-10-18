@@ -65,6 +65,8 @@ class CaptureSession:
     def start_capture(self, mode: CaptureMode = CaptureMode.SAFE) -> None:
         """Inicia una captura nueva y descarta cualquier buffer anterior."""
         self._require_state(SessionState.IDLE)
+        if not isinstance(mode, CaptureMode):
+            raise ValueError("Se requiere un modo de captura válido.")
         self._buffer.clear()
         self._cursor = 0
         self._preferred_column = None

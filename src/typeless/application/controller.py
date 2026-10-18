@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from threading import RLock
+from threading import Event, RLock
 
 from typeless.application.library import FragmentLibrary
 from typeless.domain.fragments import (
@@ -42,6 +43,8 @@ class ApplicationSnapshot:
     fragments: tuple[FragmentSummary, ...]
     selected_fragment_id: str | None
     notice_message: str | None
+    revision: int = 0
+    shutting_down: bool = False
 
 
 SnapshotListener = Callable[[ApplicationSnapshot], None]
@@ -70,6 +73,16 @@ class TypeLessApplication:
         self._notice_message: str | None = None
         self._listeners: list[SnapshotListener] = []
         self._lock = RLock()
+        self._service_start_lock = RLock()
+        self._cleanup_in_progress = False
+        self._capture_generation = 0
+        self._services_requested = False
+        self._closing = False
+        self._shutdown_complete = False
+        self._revision = 0
+        self._injection_done = Event()
+        self._injection_done.set()
+        self._injection_suspensions = 0
 
     @property
     def shortcut(self) -> str:
@@ -86,16 +99,36 @@ class TypeLessApplication:
             snapshot = self._snapshot_unlocked()
         listener(snapshot)
 
-    def start_services(self) -> None:
+    def remove_listener(self, listener: SnapshotListener) -> None:
+        with self._lock:
+            if listener in self._listeners:
+                self._listeners.remove(listener)
+
+    @contextmanager
+    def suspend_injection(self):
+        with self._lock:
+            self._injection_suspensions += 1
         try:
-            self._hotkey.start(self.request_injection, self._handle_hotkey_error)
-        except Exception:
-            self._set_error("No fue posible registrar el atajo global.")
-            return
-        self.refresh_library()
+            yield
+        finally:
+            with self._lock:
+                self._injection_suspensions -= 1
+
+    def start_services(self) -> None:
+        with self._service_start_lock:
+            with self._lock:
+                if self._closing:
+                    return
+                self._services_requested = True
+            try:
+                self._hotkey.start(self.request_injection, self._handle_hotkey_error)
+            except Exception:
+                self._set_error("No fue posible registrar el atajo global.")
+                return
+            self.refresh_library()
 
     def refresh_library(self) -> None:
-        if self._library is None:
+        if self._library is None or self._closing:
             return
         try:
             with self._lock:
@@ -108,23 +141,41 @@ class TypeLessApplication:
         self._notify()
 
     def start_capture(self, mode: CaptureMode = CaptureMode.SAFE) -> None:
+        with self._service_start_lock:
+            self._start_capture(mode)
+
+    def _start_capture(self, mode: CaptureMode) -> None:
         with self._lock:
+            self._ensure_open()
             self._error_message = None
             self._notice_message = None
             self._session.start_capture(mode)
+            self._capture_generation += 1
+            generation = self._capture_generation
 
         try:
-            self._capture.start(self._handle_input_event, self._handle_capture_error)
+            self._capture.start(
+                lambda event: self._handle_input_event(event, generation),
+                lambda: self._handle_capture_error(generation),
+            )
         except Exception:
-            with self._lock:
-                self._session.fail()
-                self._error_message = "No fue posible iniciar la captura."
-            self._notify()
+            self._set_error("No fue posible iniciar la captura.")
             return
-
+        with self._lock:
+            obsolete = self._closing or generation != self._capture_generation
+        if obsolete:
+            try:
+                self._capture.stop()
+            except Exception:
+                self._set_error("No fue posible liberar la captura interrumpida.")
         self._notify()
 
     def stop_capture(self) -> None:
+        with self._lock:
+            self._ensure_open()
+            if not self._session.is_capturing:
+                raise InvalidTransitionError("No hay una captura activa para detener.")
+            generation = self._capture_generation
         try:
             self._capture.stop()
         except Exception:
@@ -132,11 +183,14 @@ class TypeLessApplication:
             return
 
         with self._lock:
-            self._session.stop_capture()
+            if generation == self._capture_generation and self._session.is_capturing:
+                self._session.stop_capture()
+                self._capture_generation += 1
         self._notify()
 
     def approve_review(self, text: str, title: str = "Fragmento") -> None:
         with self._lock:
+            self._ensure_open()
             self._session.replace_review_text(text)
             if self._library is None:
                 self._fragment = self._session.approve_review()
@@ -214,6 +268,7 @@ class TypeLessApplication:
         self._notify()
 
     def _require_library_idle(self) -> None:
+        self._ensure_open()
         if self._session.state is not SessionState.IDLE:
             raise InvalidTransitionError("La biblioteca solo puede modificarse en estado inactivo.")
         if self._library is None:
@@ -229,7 +284,9 @@ class TypeLessApplication:
 
     def cancel(self) -> None:
         with self._lock:
+            self._ensure_open()
             capturing = self._session.is_capturing
+            generation = self._capture_generation
 
         if capturing:
             try:
@@ -239,13 +296,19 @@ class TypeLessApplication:
                 return
 
         with self._lock:
-            self._session.cancel()
-            self._error_message = None
+            if generation == self._capture_generation and self._session.state is not SessionState.ERROR:
+                self._session.cancel()
+                self._capture_generation += 1
+                self._error_message = None
         self._notify()
 
     def request_injection(self) -> None:
         with self._lock:
-            if self._session.state is not SessionState.IDLE:
+            if (
+                self._closing or self._injection_suspensions
+                or not self._injection_done.is_set()
+                or self._session.state is not SessionState.IDLE
+            ):
                 return
             if self._library is not None:
                 if self._selected_fragment_id is None:
@@ -261,47 +324,98 @@ class TypeLessApplication:
             if fragment is not None:
                 self._error_message = None
                 self._session.begin_injection()
+                injection_done = Event()
+                self._injection_done = injection_done
         self._notify()
         if fragment is None:
             return
 
         try:
-            self._injector.inject(fragment)
-        except Exception:
-            self._set_error("No fue posible insertar el fragmento en la aplicación activa.")
-            return
-
-        with self._lock:
-            self._session.finish_injection()
-        self._notify()
-
-    def shutdown(self) -> None:
-        with self._lock:
-            capturing = self._session.is_capturing
-
-        if capturing:
+            with self._lock:
+                if self._closing or self._session.state is not SessionState.INJECTING:
+                    return
             try:
-                self._capture.stop()
+                self._injector.inject(fragment)
             except Exception:
-                pass
+                self._set_error("No fue posible insertar el fragmento en la aplicación activa.")
+                return
+            with self._lock:
+                if not self._closing and self._session.state is SessionState.INJECTING:
+                    self._session.finish_injection()
+            self._notify()
+        finally:
+            injection_done.set()
 
+    def shutdown(self) -> bool:
+        with self._lock:
+            if self._shutdown_complete:
+                return True
+            self._closing = True
+            self._capture_generation += 1
+            self._fragment = None
+            self._selected_fragment_id = None
+            self._fragments = ()
+            self._session.fail()
+            self._error_message = None
+            self._notice_message = "Cerrando la aplicación..."
+        self._notify()
+        stopped = True
+        try:
+            with self._service_start_lock:
+                self._capture.stop()
+        except Exception:
+            stopped = False
         try:
             self._hotkey.stop()
         except Exception:
-            pass
+            stopped = False
+        stopped = self._injection_done.wait(timeout=2) and stopped
+        with self._lock:
+            if stopped:
+                self._session.reset_error()
+                self._error_message = None
+                self._notice_message = None
+                self._shutdown_complete = True
+            else:
+                self._error_message = "Quedan operaciones activas. Vuelve a intentar cerrar la aplicación."
+                self._notice_message = None
+        self._notify()
+        if stopped:
+            with self._lock:
+                self._listeners.clear()
+        return stopped
 
     def reset_error(self) -> None:
         with self._lock:
-            if self._session.state is not SessionState.ERROR:
+            if (
+                self._closing or self._cleanup_in_progress
+                or not self._injection_done.is_set()
+                or self._session.state is not SessionState.ERROR
+            ):
                 return
+        try:
+            self._capture.stop()
+        except Exception:
+            self._set_error("No fue posible liberar la captura. Intenta restablecer nuevamente.")
+            return
+        with self._lock:
             self._session.reset_error()
             self._error_message = None
+            retry_hotkey = self._services_requested
         self._notify()
-        self.refresh_library()
+        if retry_hotkey:
+            try:
+                self._hotkey.stop()
+            except Exception:
+                self._set_error("No fue posible liberar el atajo global.")
+                return
+            self.start_services()
+        else:
+            self.refresh_library()
 
-    def _handle_input_event(self, event: InputEvent) -> None:
+    def _handle_input_event(self, event: InputEvent, generation: int) -> None:
         with self._lock:
-            if not self._session.is_capturing:
+            if self._closing or generation != self._capture_generation or not self._session.is_capturing:
                 return
 
             if event.kind is InputKind.CHARACTER and event.value is not None:
@@ -328,24 +442,46 @@ class TypeLessApplication:
                 self._session.move_cursor_end()
         self._notify()
 
-    def _handle_capture_error(self) -> None:
-        self._set_error("La captura se interrumpió de forma inesperada.")
+    def _handle_capture_error(self, generation: int) -> None:
+        self._set_error("La captura se interrumpió de forma inesperada.", generation)
 
     def _handle_hotkey_error(self) -> None:
         self._set_error("El atajo global dejó de estar disponible.")
 
-    def _set_error(self, message: str) -> None:
+    def _set_error(self, message: str, generation: int | None = None) -> None:
         with self._lock:
+            if self._closing or (generation is not None and generation != self._capture_generation):
+                return
+            self._capture_generation += 1
             self._session.fail()
             self._error_message = message
+            self._notice_message = None
+            self._cleanup_in_progress = True
+        try:
+            self._capture.stop()
+        except Exception:
+            with self._lock:
+                self._error_message = "No fue posible liberar la captura. Restablece antes de continuar."
+        finally:
+            with self._lock:
+                self._cleanup_in_progress = False
         self._notify()
+
+    def _ensure_open(self) -> None:
+        if self._closing:
+            raise InvalidTransitionError("La aplicación se está cerrando.")
 
     def _notify(self) -> None:
         with self._lock:
+            self._revision += 1
             snapshot = self._snapshot_unlocked()
             listeners = tuple(self._listeners)
         for listener in listeners:
-            listener(snapshot)
+            try:
+                listener(snapshot)
+            except Exception:
+                self.remove_listener(listener)
+                self._set_error("No fue posible actualizar el estado visible.")
 
     def _snapshot_unlocked(self) -> ApplicationSnapshot:
         return ApplicationSnapshot(
@@ -361,5 +497,7 @@ class TypeLessApplication:
             fragments=self._fragments,
             selected_fragment_id=self._selected_fragment_id,
             notice_message=self._notice_message,
+            revision=self._revision,
+            shutting_down=self._closing,
         )
 

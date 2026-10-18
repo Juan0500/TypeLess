@@ -5,7 +5,6 @@ from __future__ import annotations
 import ctypes
 from ctypes import wintypes
 from threading import Event, Lock, Thread, current_thread
-from time import sleep
 from typing import Protocol
 
 from typeless.application.ports import ActionHandler, ErrorHandler
@@ -109,7 +108,11 @@ class WindowsGlobalHotkey:
     def start(self, on_activate: ActionHandler, on_error: ErrorHandler) -> None:
         with self._lock:
             if self._thread is not None:
-                return
+                if self._thread.is_alive():
+                    if self._stop_requested.is_set():
+                        raise RuntimeError("El atajo global todavía se está deteniendo.")
+                    return
+                self._thread = None
             self._stop_requested.clear()
             self._ready.clear()
             self._startup_error = None
@@ -121,7 +124,12 @@ class WindowsGlobalHotkey:
             )
             self._thread = worker
 
-        worker.start()
+        try:
+            worker.start()
+        except Exception:
+            with self._lock:
+                self._thread = None
+            raise RuntimeError("No fue posible iniciar el servicio de atajos.") from None
         if not self._ready.wait(timeout=2):
             self.stop()
             raise RuntimeError("Windows no respondió al registrar el atajo global.")
@@ -133,48 +141,69 @@ class WindowsGlobalHotkey:
         with self._lock:
             worker = self._thread
             thread_id = self._thread_id
-            self._thread = None
-            self._thread_id = None
             self._stop_requested.set()
         if thread_id is not None:
             self._api.post_quit(thread_id)
         if worker is not None and worker is not current_thread():
             worker.join(timeout=2)
+            if worker.is_alive():
+                raise RuntimeError("El atajo global no terminó de detenerse.")
+        with self._lock:
+            if worker is None or not worker.is_alive():
+                self._thread = None
+                self._thread_id = None
 
     def _message_loop(
         self, on_activate: ActionHandler, on_error: ErrorHandler
     ) -> None:
-        self._thread_id = self._api.get_current_thread_id()
-        if not self._api.register_hotkey(_HOTKEY_ID, _MOD_NOREPEAT, _VK_F8):
-            self._startup_error = RuntimeError(
-                "F8 ya está ocupado por otra aplicación."
-            )
-            self._ready.set()
-            return
-
-        self._ready.set()
+        registered = False
         try:
+            self._thread_id = self._api.get_current_thread_id()
+            if not self._api.register_hotkey(_HOTKEY_ID, _MOD_NOREPEAT, _VK_F8):
+                self._startup_error = RuntimeError("F8 ya está ocupado por otra aplicación.")
+                return
+            registered = True
+            self._ready.set()
             while not self._stop_requested.is_set():
                 status, message, parameter = self._api.get_message()
                 if status == 0:
                     return
                 if status < 0:
-                    on_error()
+                    self._report_error(on_error)
                     return
                 if message != _WM_HOTKEY or parameter != _HOTKEY_ID:
                     continue
                 if not self._wait_for_release():
                     return
                 try:
-                    if self._release_delay:
-                        sleep(self._release_delay)
+                    if self._stop_requested.wait(timeout=self._release_delay):
+                        return
                     on_activate()
                 except Exception:
-                    on_error()
+                    self._report_error(on_error)
+        except Exception:
+            if not self._ready.is_set():
+                self._startup_error = RuntimeError("No fue posible registrar el atajo global.")
+            elif not self._stop_requested.is_set():
+                self._report_error(on_error)
         finally:
-            self._api.unregister_hotkey(_HOTKEY_ID)
+            if registered:
+                try:
+                    self._api.unregister_hotkey(_HOTKEY_ID)
+                except Exception:
+                    self._report_error(on_error)
+            self._ready.set()
+
+    @staticmethod
+    def _report_error(on_error: ErrorHandler) -> None:
+        try:
+            on_error()
+        except Exception:
+            pass
 
     def _wait_for_release(self) -> bool:
+        if self._stop_requested.is_set():
+            return False
         while self._api.is_key_pressed(_VK_F8):
             if self._stop_requested.wait(timeout=0.01):
                 return False

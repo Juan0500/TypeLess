@@ -9,7 +9,7 @@ import unittest
 from typeless.adapters.sqlite_fragments import SqliteFragmentRepository
 from typeless.adapters.windows_dpapi import WindowsDataProtector
 from typeless.application.library import FragmentLibrary
-from typeless.domain.fragments import FragmentNotFoundError, SensitiveContentError, StorageError
+from typeless.domain.fragments import FragmentNotFoundError, FragmentValidationError, SensitiveContentError, StorageError
 from typeless.domain.session import CaptureMode
 
 
@@ -143,6 +143,25 @@ class SecureStorageTests(unittest.TestCase):
         self.assertEqual(0, result.returncode)
         self.assertEqual(b"", result.stdout)
         self.assertEqual(b"", result.stderr)
+
+    def test_rejected_sqlite_update_preserves_previous_fragment(self) -> None:
+        saved = self.library.save("Original", "contenido original")
+        with closing(sqlite3.connect(self.path)) as connection:
+            with connection:
+                connection.execute(
+                    "CREATE TRIGGER reject_update BEFORE UPDATE ON fragments "
+                    "BEGIN SELECT RAISE(ABORT, 'escritura rechazada'); END"
+                )
+        with self.assertRaises(StorageError):
+            self.library.save("Cambio", "otro contenido", identifier=saved.summary.identifier)
+        restored = self.library.get(saved.summary.identifier)
+        self.assertEqual("contenido original", restored.text)
+        self.assertEqual("Original", restored.summary.title)
+
+    def test_invalid_mode_cannot_bypass_filter(self) -> None:
+        with self.assertRaises(FragmentValidationError):
+            self.library.save("Prueba", "password='ejemplo'", mode=None)
+        self.assertFalse(self.path.exists())
 
 
 if __name__ == "__main__":

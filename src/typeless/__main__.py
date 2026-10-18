@@ -36,7 +36,11 @@ def main() -> int:
     window = MainWindow(application)
     window.show()
     application.start_services()
-    return qt_application.exec()
+    qt_application.aboutToQuit.connect(application.shutdown)
+    try:
+        return qt_application.exec()
+    finally:
+        application.shutdown()
 
 
 if __name__ == "__main__":

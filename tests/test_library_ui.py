@@ -76,6 +76,42 @@ class LibraryUiTests(unittest.TestCase):
         self.addCleanup(reopened.close)
         self.assertFalse(reopened._total.isChecked())
 
+    def test_older_snapshot_cannot_restore_discarded_review(self) -> None:
+        self.application.start_capture()
+        self.application.stop_capture()
+        old_snapshot = self.application.snapshot
+        self.application.cancel()
+        self.window._apply_snapshot(old_snapshot)
+        self.assertEqual("Estado: Inactivo", self.window._state_label.text())
+        self.assertFalse(self.window._approve_button.isEnabled())
+
+    def test_dialog_handles_state_change_before_save(self) -> None:
+        self.capture_review("original")
+        identifier = self.application.snapshot.selected_fragment_id
+        dialog = FragmentDialog(self.application, self.library.get(identifier), self.window)
+        self.addCleanup(dialog.close)
+        self.application._handle_hotkey_error()
+        dialog._save.click()
+        self.assertEqual("original", self.library.get(identifier).text)
+        self.assertIn("inactivo", dialog._feedback.text())
+
+    def test_close_failure_leaves_window_in_controlled_shutdown(self) -> None:
+        original_stop = self.application._hotkey.stop
+        self.application._hotkey.stop = lambda: (_ for _ in ()).throw(RuntimeError("fallo sintético"))
+        try:
+            self.assertFalse(self.window.close())
+            self.assertFalse(self.window._start_button.isEnabled())
+            self.assertFalse(self.window._recover_button.isEnabled())
+        finally:
+            self.application._hotkey.stop = original_stop
+        self.assertTrue(self.window.close())
+
+    def test_cancelled_delete_preserves_fragment(self) -> None:
+        self.capture_review("contenido")
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.No):
+            self.window._delete_button.click()
+        self.assertEqual(1, len(self.library.summaries()))
+
 
 if __name__ == "__main__":
     unittest.main()

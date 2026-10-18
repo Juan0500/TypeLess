@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtGui import QFont
 
 from typeless.application import TypeLessApplication
-from typeless.domain import CaptureMode
+from typeless.domain import CaptureMode, InvalidTransitionError
 from typeless.domain.fragments import FragmentValidationError, StoredFragment
 
 
@@ -64,7 +64,7 @@ class FragmentDialog(QDialog):
             saved = self._application.update_fragment(
                 self._identifier, self._title.text(), self._editor.toPlainText(), mode,
             )
-        except FragmentValidationError as error:
+        except (FragmentValidationError, InvalidTransitionError) as error:
             self._feedback.setText(str(error))
             return
         if saved:

@@ -46,6 +46,7 @@ class MainWindow(QMainWindow):
         self._application = application
         self._bridge = SnapshotBridge(self)
         self._last_state: SessionState | None = None
+        self._last_revision = -1
         self._tray: QSystemTrayIcon | None = None
         self._library_signature = None
 
@@ -57,7 +58,8 @@ class MainWindow(QMainWindow):
         self._configure_tray()
 
         self._bridge.received.connect(self._apply_snapshot)
-        self._application.add_listener(self._bridge.received.emit)
+        self._snapshot_listener = self._bridge.received.emit
+        self._application.add_listener(self._snapshot_listener)
 
     def _build_interface(self) -> None:
         central = QWidget(self)
@@ -262,10 +264,15 @@ class MainWindow(QMainWindow):
         identifier = self._application.snapshot.selected_fragment_id
         if identifier is None:
             return
-        fragment = self._application.read_fragment(identifier)
+        try:
+            fragment = self._application.read_fragment(identifier)
+        except (InvalidTransitionError, FragmentValidationError) as error:
+            self._show_warning(str(error))
+            return
         if fragment is not None:
             dialog = FragmentDialog(self._application, fragment, self)
-            dialog.exec()
+            with self._application.suspend_injection():
+                dialog.exec()
             dialog.deleteLater()
             self._show_selected_preview()
 
@@ -273,13 +280,18 @@ class MainWindow(QMainWindow):
         identifier = self._application.snapshot.selected_fragment_id
         if identifier is None:
             return
-        answer = QMessageBox.question(
-            self, "Eliminar fragmento", "¿Eliminar el fragmento seleccionado de la biblioteca?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
-        )
+        with self._application.suspend_injection():
+            answer = QMessageBox.question(
+                self, "Eliminar fragmento", "¿Eliminar el fragmento seleccionado de la biblioteca?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No,
+            )
         if answer == QMessageBox.StandardButton.Yes:
-            self._application.delete_fragment(identifier)
+            try:
+                self._application.delete_fragment(identifier)
+            except (InvalidTransitionError, FragmentValidationError) as error:
+                self._show_warning(str(error))
+                return
             self._library_preview.clear()
 
     def _configure_tray(self) -> None:
@@ -343,16 +355,21 @@ class MainWindow(QMainWindow):
             self._show_warning(str(error))
 
     def _apply_snapshot(self, snapshot: ApplicationSnapshot) -> None:
+        if snapshot.revision <= self._last_revision:
+            return
+        self._last_revision = snapshot.revision
         state = snapshot.state
         capturing = state in {
             SessionState.CAPTURING_SAFE,
             SessionState.CAPTURING_TOTAL,
         }
-        reviewing = state is SessionState.REVIEWING
-        idle = state is SessionState.IDLE
+        reviewing = state is SessionState.REVIEWING and not snapshot.shutting_down
+        idle = state is SessionState.IDLE and not snapshot.shutting_down
         error = state is SessionState.ERROR
 
         state_text, state_style = self._state_presentation(state)
+        if snapshot.shutting_down and not snapshot.error_message:
+            state_text = "Cerrando"
         self._state_label.setText(f"Estado: {state_text}")
         self._state_label.setStyleSheet(state_style)
 
@@ -381,7 +398,7 @@ class MainWindow(QMainWindow):
         self._stop_button.setEnabled(capturing)
         self._cancel_button.setEnabled(capturing or reviewing)
         self._approve_button.setEnabled(reviewing)
-        self._recover_button.setEnabled(error)
+        self._recover_button.setEnabled(error and not snapshot.shutting_down)
         self._safe_mode.setEnabled(idle)
         self._total_mode.setEnabled(idle)
 
@@ -474,7 +491,10 @@ class MainWindow(QMainWindow):
         QMessageBox.warning(self, "TypeLess", message)
 
     def closeEvent(self, event: QCloseEvent) -> None:
-        self._application.shutdown()
+        if not self._application.shutdown():
+            event.ignore()
+            return
+        self._application.remove_listener(self._snapshot_listener)
         if self._tray is not None:
             self._tray.hide()
         event.accept()

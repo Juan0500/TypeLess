@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from queue import SimpleQueue
-from threading import Lock, Thread, current_thread
+from queue import Empty, SimpleQueue
+from threading import Event, Lock, Thread, current_thread
 from typing import Any
 
 from pynput import keyboard
@@ -68,88 +68,155 @@ class PynputKeyboardCapture:
         self._worker: Thread | None = None
         self._event_queue: SimpleQueue[InputEvent | object] | None = None
         self._modifiers: set[Any] = set()
+        self._generation = 0
+        self._accepting = False
+        self._callback_failed = Event()
         self._lock = Lock()
 
     def start(self, on_event: EventHandler, on_error: ErrorHandler) -> None:
         with self._lock:
-            if self._listener is not None:
+            if self._listener is not None or self._worker is not None:
                 raise RuntimeError("La captura ya está activa.")
 
+            self._generation += 1
+            generation = self._generation
             event_queue: SimpleQueue[InputEvent | object] = SimpleQueue()
             self._event_queue = event_queue
             self._modifiers.clear()
+            self._callback_failed = Event()
+            self._accepting = True
+            try:
+                self._listener = keyboard.Listener(
+                    on_press=lambda key, injected=False: self._on_press(key, injected, generation),
+                    on_release=lambda key, injected=False: self._on_release(key, injected, generation),
+                    suppress=False,
+                )
+            except Exception:
+                self._accepting = False
+                self._event_queue = None
+                raise RuntimeError("No fue posible preparar la captura.") from None
             self._worker = Thread(
                 target=self._dispatch_events,
-                args=(event_queue, on_event, on_error),
+                args=(event_queue, on_event, on_error, generation, self._callback_failed),
                 name="typeless-capture-dispatch",
                 daemon=True,
-            )
-            self._listener = keyboard.Listener(
-                on_press=self._on_press,
-                on_release=self._on_release,
-                suppress=False,
             )
             worker = self._worker
             listener = self._listener
 
-        worker.start()
-        listener.start()
+        try:
+            listener.start()
+            worker.start()
+        except Exception:
+            self.stop()
+            raise RuntimeError("No fue posible iniciar la captura.") from None
 
     def stop(self) -> None:
         with self._lock:
             listener = self._listener
             worker = self._worker
             event_queue = self._event_queue
-            self._listener = None
-            self._worker = None
-            self._event_queue = None
-            self._modifiers.clear()
+            self._accepting = False
 
+        failed = False
         if listener is not None:
-            listener.stop()
-            listener.join(timeout=2)
+            try:
+                listener.stop()
+                if listener.ident is not None:
+                    listener.join(timeout=2)
+            except Exception:
+                failed = True
         if event_queue is not None:
             event_queue.put(_QUEUE_STOP)
-        if worker is not None and worker is not current_thread():
+        if worker is not None and worker is not current_thread() and worker.ident is not None:
             worker.join(timeout=2)
 
-    def _on_press(self, key: Any, injected: bool = False) -> None:
+        with self._lock:
+            listener_alive = listener is not None and listener.is_alive()
+            worker_alive = worker is not None and worker is not current_thread() and worker.is_alive()
+            if (
+                not listener_alive and not worker_alive
+                and self._listener is listener and self._worker is worker
+            ):
+                self._listener = None
+                self._worker = None
+                self._event_queue = None
+                self._modifiers.clear()
+        if failed or listener_alive or worker_alive:
+            raise RuntimeError("La captura no se detuvo de forma controlada.") from None
+
+    def _on_press(self, key: Any, injected: bool = False, generation: int | None = None) -> None:
         if injected:
             return
-        if key in _BLOCKING_MODIFIERS:
-            self._modifiers.add(key)
+        with self._lock:
+            if generation is not None and (generation != self._generation or not self._accepting):
+                return
+            try:
+                if key in _BLOCKING_MODIFIERS:
+                    self._modifiers.add(key)
+                    return
+                event = key_to_event(key, self._modifiers)
+                if event is not None and self._event_queue is not None:
+                    self._event_queue.put(event)
+            except Exception:
+                self._callback_failed.set()
+
+    def _on_release(self, key: Any, injected: bool = False, generation: int | None = None) -> None:
+        if injected:
             return
-
-        event = key_to_event(key, self._modifiers)
-        event_queue = self._event_queue
-        if event is not None and event_queue is not None:
-            event_queue.put(event)
-
-    def _on_release(self, key: Any, injected: bool = False) -> None:
-        if not injected:
-            self._modifiers.discard(key)
+        with self._lock:
+            if generation is not None and (generation != self._generation or not self._accepting):
+                return
+            try:
+                self._modifiers.discard(key)
+            except Exception:
+                self._callback_failed.set()
 
     def _dispatch_events(
         self,
         event_queue: SimpleQueue[InputEvent | object],
         on_event: EventHandler,
         on_error: ErrorHandler,
+        generation: int,
+        callback_failed: Event,
     ) -> None:
         while True:
-            event = event_queue.get()
+            if callback_failed.is_set():
+                self._report_failure(generation, on_error)
+                return
+            try:
+                event = event_queue.get(timeout=0.05)
+            except Empty:
+                with self._lock:
+                    interrupted = (
+                        generation == self._generation and self._accepting
+                        and self._listener is not None and not self._listener.is_alive()
+                    )
+                if interrupted:
+                    self._report_failure(generation, on_error)
+                    return
+                continue
             if event is _QUEUE_STOP:
                 return
             try:
                 on_event(event)
             except Exception:
-                with self._lock:
-                    listener = self._listener
-                    self._listener = None
-                    self._worker = None
-                    self._event_queue = None
-                    self._modifiers.clear()
-                if listener is not None:
-                    listener.stop()
-                on_error()
+                self._report_failure(generation, on_error)
                 return
+
+    def _report_failure(self, generation: int, on_error: ErrorHandler) -> None:
+        with self._lock:
+            if generation != self._generation:
+                return
+            self._accepting = False
+            listener = self._listener
+        if listener is not None:
+            try:
+                listener.stop()
+            except Exception:
+                pass
+        try:
+            on_error()
+        except Exception:
+            pass
 
