@@ -5,11 +5,13 @@ from typing import Protocol
 
 from typeless.domain import InputEvent
 from typeless.domain.fragments import StoredFragment
+from typeless.domain.shortcuts import Shortcut, ShortcutBinding
 
 
 EventHandler = Callable[[InputEvent], None]
 ErrorHandler = Callable[[], None]
 ActionHandler = Callable[[], None]
+ShortcutHandler = Callable[[ShortcutBinding], None]
 
 
 class KeyboardCapturePort(Protocol):
@@ -45,4 +47,6 @@ class FragmentRepositoryPort(Protocol):
     def save(self, fragment: StoredFragment) -> None: ...
 
     def delete(self, identifier: str) -> None: ...
+
+    def assign_shortcut(self, identifier: str, shortcut: Shortcut | None) -> None: ...
 

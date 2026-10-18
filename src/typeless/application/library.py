@@ -1,5 +1,6 @@
 """Casos de uso de la biblioteca con filtrado antes de cada escritura."""
 
+from dataclasses import replace
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -12,6 +13,7 @@ from typeless.domain.fragments import (
 )
 from typeless.domain.sensitive_filter import SensitiveContentFilter
 from typeless.domain.session import CaptureMode
+from typeless.domain.shortcuts import Shortcut
 
 
 class FragmentLibrary:
@@ -50,10 +52,13 @@ class FragmentLibrary:
 
         now = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         created_at = now
+        shortcut = None
         if identifier is not None:
-            created_at = self._repository.get(identifier).summary.created_at
+            previous = self._repository.get(identifier).summary
+            created_at = previous.created_at
+            shortcut = previous.shortcut
         fragment = StoredFragment(
-            FragmentSummary(identifier or uuid4().hex, title, mode, created_at, now),
+            FragmentSummary(identifier or uuid4().hex, title, mode, created_at, now, shortcut),
             text,
         )
         self._repository.save(fragment)
@@ -61,3 +66,9 @@ class FragmentLibrary:
 
     def delete(self, identifier: str) -> None:
         self._repository.delete(identifier)
+
+    def assign_shortcut(self, identifier: str, combination: str | None) -> FragmentSummary:
+        shortcut = Shortcut.parse(combination) if combination is not None else None
+        previous = self._repository.get(identifier).summary
+        self._repository.assign_shortcut(identifier, shortcut)
+        return replace(previous, shortcut=shortcut)

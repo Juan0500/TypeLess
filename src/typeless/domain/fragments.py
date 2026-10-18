@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 
 from typeless.domain.session import CaptureMode
+from typeless.domain.shortcuts import Shortcut
 
 
 class FragmentValidationError(ValueError):
@@ -32,6 +33,7 @@ class FragmentSummary:
     mode: CaptureMode
     created_at: str
     updated_at: str
+    shortcut: Shortcut | None = None
 
 
 @dataclass(frozen=True, slots=True)
