@@ -93,6 +93,15 @@ class FragmentHotkeyTests(unittest.TestCase):
         self.assertFalse(activated.is_set())
         self.assertEqual({}, self.api.registrations)
 
+    def test_unexpected_quit_reports_failure_and_releases_bindings(self) -> None:
+        failed = Event()
+        self.hotkey.configure(self.bindings, lambda binding: None)
+        self.hotkey.start(lambda: None, failed.set)
+        self.api.messages.put((0, 0, 0))
+        self.assertTrue(failed.wait(timeout=1))
+        self.hotkey.stop()
+        self.assertEqual({}, self.api.registrations)
+
 
 if __name__ == "__main__":
     unittest.main()

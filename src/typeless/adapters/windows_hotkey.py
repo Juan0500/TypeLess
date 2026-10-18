@@ -203,6 +203,8 @@ class WindowsGlobalHotkey:
             while not self._stop_requested.is_set():
                 status, message, parameter = self._api.get_message()
                 if status == 0:
+                    if not self._stop_requested.is_set():
+                        self._report_error(on_error)
                     return
                 if status < 0:
                     self._report_error(on_error)

@@ -71,6 +71,11 @@ antes de insertar, y los estados de captura/revisión/error/cierre bloquean el u
    dobles de la API de atajos, SQLite/DPAPI reales y errores concurrentes.
    Falta la comprobación del registro real en Windows y la inserción externa.
 3. Interfaz: 130 pruebas locales aprobadas, incluidas nueve pruebas nuevas de
-   Qt fuera de pantalla. Comprobación nativa y compatibilidad manual externa
-   todavía pendientes; la primera ejecución del script no pudo reservar una
-   combinación y no se declara aprobada.
+   Qt fuera de pantalla.
+4. Regresión ampliada: 135 pruebas locales aprobadas, incluidas salida inesperada
+   del hilo, borrado rechazado y rechazo de reentrada/asociaciones obsoletas.
+5. Windows real: 20 ciclos de reserva/liberación y despacho de mensajes propios,
+   más conflicto parcial y recuperación, aprobados. La primera ejecución había
+   quedado bloqueada por una reserva existente; se repitió después de que el
+   autor cerrara TypeLess. No hubo captura ni inserción de texto.
+6. Combinaciones físicas e inserción externa: pendientes de protocolo manual.

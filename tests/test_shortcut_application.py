@@ -182,6 +182,44 @@ class ShortcutApplicationTests(unittest.TestCase):
         self.assertEqual({}, self.api.registrations)
         self.assertEqual(Shortcut("K"), self.library.get(self.first.summary.identifier).summary.shortcut)
 
+    def test_deleted_fragment_failure_restores_binding_and_original_record(self) -> None:
+        self.assign()
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            connection.execute("CREATE TRIGGER reject_delete BEFORE DELETE ON fragments "
+                               "BEGIN SELECT RAISE(ABORT, 'rechazo sintético'); END")
+        self.application.delete_fragment(self.first.summary.identifier)
+        self.assertEqual(Shortcut("K"), self.library.get(self.first.summary.identifier).summary.shortcut)
+        self.assertEqual(self.first.text, self.library.get(self.first.summary.identifier).text)
+        self.assertEqual({0x77, ord("K")}, {key for _, key in self.api.registrations.values()})
+        self.assertEqual(SessionState.ERROR, self.application.snapshot.state)
+
+    def test_activation_checks_persisted_binding_instead_of_inserting_stale_association(self) -> None:
+        self.assign()
+        old_binding = self.hotkey._bindings[0]
+        self.library.assign_shortcut(self.first.summary.identifier, "Ctrl+Shift+L")
+        self.application.request_injection(old_binding)
+        self.assertEqual([], self.injector.injected)
+
+    def test_bound_shortcut_does_not_reenter_an_active_insertion(self) -> None:
+        self.assign()
+        binding = self.hotkey._bindings[0]
+        def inject(text):
+            self.injector.injected.append(text)
+            self.application.request_injection(binding)
+        self.injector.inject = inject
+        self.application.request_injection(binding)
+        self.assertEqual([self.first.text], self.injector.injected)
+        self.assertEqual(SessionState.IDLE, self.application.snapshot.state)
+
+    def test_bound_shortcut_is_ignored_in_error_and_after_shutdown(self) -> None:
+        self.assign()
+        binding = self.hotkey._bindings[0]
+        self.application._handle_hotkey_error()
+        self.application.request_injection(binding)
+        self.application.shutdown()
+        self.application.request_injection(binding)
+        self.assertEqual([], self.injector.injected)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -5,13 +5,59 @@ import ctypes
 from ctypes import wintypes
 from pathlib import Path
 import sys
-from threading import Event
+from threading import Event, Thread
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from typeless.adapters.windows_hotkey import WindowsGlobalHotkey
+from typeless.adapters.windows_hotkey import WindowsGlobalHotkey, WindowsHotkeyApi, shortcut_virtual_key
 from typeless.domain.shortcuts import HotkeyRegistrationError, Shortcut, ShortcutBinding
+
+
+def check_partial_conflict() -> None:
+    ready, release = Event(), Event()
+    held: list[bool] = []
+    def reserve() -> None:
+        api = WindowsHotkeyApi()
+        registered = False
+        try:
+            registered = api.register_hotkey(0x545A, 0x4006, 0x76)
+            held.append(registered)
+            ready.set()
+            if registered:
+                release.wait(timeout=5)
+        finally:
+            if registered:
+                api.unregister_hotkey(0x545A)
+            ready.set()
+    owner = Thread(target=reserve, name="typeless-verification-reservation", daemon=True)
+    owner.start()
+    probe = WindowsGlobalHotkey(release_delay=0)
+    try:
+        if not ready.wait(timeout=2) or held != [True]:
+            raise HotkeyRegistrationError("Ctrl+Shift+F7")
+        probe.configure((
+            ShortcutBinding("synthetic-a", Shortcut("F6")),
+            ShortcutBinding("synthetic-b", Shortcut("F7")),
+        ), lambda binding: None)
+        try:
+            probe.start(lambda: None, lambda: None)
+        except HotkeyRegistrationError as error:
+            if error.combination != "Ctrl+Shift+F7":
+                raise
+        else:
+            raise RuntimeError()
+        probe.stop()
+        probe.configure((ShortcutBinding("synthetic-a", Shortcut("F6")),), lambda binding: None)
+        probe.start(lambda: None, lambda: None)
+    finally:
+        try:
+            probe.stop()
+        finally:
+            release.set()
+            owner.join(timeout=2)
+    if owner.is_alive():
+        raise RuntimeError()
 
 
 def check(cycles: int) -> int:
@@ -24,6 +70,7 @@ def check(cycles: int) -> int:
         ShortcutBinding("synthetic-b", Shortcut("F7")),
     )
     try:
+        check_partial_conflict()
         for _ in range(cycles):
             hotkey = WindowsGlobalHotkey(release_delay=0)
             activated: list[str] = []
@@ -45,6 +92,7 @@ def check(cycles: int) -> int:
             finally:
                 hotkey.stop()
         print(f"Ciclos nativos de atajos aprobados: {cycles}.")
+        print("Conflicto parcial y recuperación del registro nativo aprobados.")
         print("Solo mensajes dirigidos al propio servicio; no se capturó ni insertó texto.")
         return 0
     except HotkeyRegistrationError as error:
@@ -56,10 +104,37 @@ def check(cycles: int) -> int:
         return 1
 
 
+def hold_shortcut(combination: str, seconds: int) -> int:
+    binding = ShortcutBinding("verification", Shortcut.parse(combination))
+    api = WindowsHotkeyApi()
+    if not api.register_hotkey(0x545A, 0x4006, shortcut_virtual_key(binding)):
+        print("No se pudo reservar la combinación de prueba.")
+        return 2
+    try:
+        print(f"Reserva temporal: {binding.shortcut}, durante {seconds} segundos. Ctrl+C libera antes.", flush=True)
+        Event().wait(timeout=seconds)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        api.unregister_hotkey(0x545A)
+    print("Combinación de prueba liberada.")
+    return 0
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cycles", type=int, default=10)
+    parser.add_argument("--hold-shortcut", help="Reserva una combinación para ensayar un conflicto controlado.")
+    parser.add_argument("--seconds", type=int, default=30)
     arguments = parser.parse_args()
     if not 1 <= arguments.cycles <= 100:
         parser.error("--cycles debe estar entre 1 y 100")
-    raise SystemExit(check(arguments.cycles))
+    if not 1 <= arguments.seconds <= 60:
+        parser.error("--seconds debe estar entre 1 y 60")
+    if arguments.hold_shortcut:
+        try:
+            raise SystemExit(hold_shortcut(arguments.hold_shortcut, arguments.seconds))
+        except ValueError:
+            parser.error("Se requiere Ctrl+Shift y una letra, un número o F1 a F11.")
+    else:
+        raise SystemExit(check(arguments.cycles))
