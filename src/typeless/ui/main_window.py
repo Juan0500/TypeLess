@@ -344,7 +344,7 @@ class MainWindow(QMainWindow):
                 QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Cancel,
             )
-            if answer is not QMessageBox.StandardButton.Ok:
+            if answer != QMessageBox.StandardButton.Ok:
                 return
             mode = CaptureMode.TOTAL_CONTROL
 

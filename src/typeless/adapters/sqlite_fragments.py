@@ -35,11 +35,12 @@ class SqliteFragmentRepository:
                 version = connection.execute("PRAGMA user_version").fetchone()[0]
                 if version not in (0, 1, 2):
                     raise StorageError()
-                connection.execute(
-                    "CREATE TABLE IF NOT EXISTS fragments ("
-                    "identifier TEXT PRIMARY KEY, payload BLOB NOT NULL, "
-                    "mode TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
-                )
+                if version == 0:
+                    connection.execute(
+                        "CREATE TABLE IF NOT EXISTS fragments ("
+                        "identifier TEXT PRIMARY KEY, payload BLOB NOT NULL, "
+                        "mode TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
+                    )
                 if version < 2:
                     connection.execute(
                         "CREATE TABLE fragment_shortcuts ("

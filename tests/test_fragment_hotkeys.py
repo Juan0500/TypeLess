@@ -102,6 +102,19 @@ class FragmentHotkeyTests(unittest.TestCase):
         self.hotkey.stop()
         self.assertEqual({}, self.api.registrations)
 
+    def test_legacy_f8_and_modified_f8_have_distinct_registrations_and_targets(self) -> None:
+        legacy, individual = Event(), Event()
+        binding = ShortcutBinding("uno", Shortcut("F8"))
+        self.hotkey.configure((binding,), lambda received: individual.set() if received == binding else None)
+        self.hotkey.start(legacy.set, lambda: None)
+        self.assertEqual((0x4000, 0x77), self.api.registrations[0x5459])
+        self.assertEqual((0x4006, 0x77), self.api.registrations[0x545A])
+        self.api.messages.put((1, 0x0312, 0x545A))
+        self.assertTrue(individual.wait(timeout=1))
+        self.assertFalse(legacy.is_set())
+        self.api.emit_hotkey()
+        self.assertTrue(legacy.wait(timeout=1))
+
 
 if __name__ == "__main__":
     unittest.main()

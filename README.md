@@ -18,10 +18,23 @@ contenido cifrados por DPAPI, filtrado preventivo y edición de fragmentos.
 El recorrido manual fue confirmado por el usuario. La versión anterior
 `v0.1.0` conserva la demostración en memoria.
 
-La rama `fix/lifecycle-stability` desarrolla `0.2.1.dev0`: corrige arranque,
-recuperación de errores, cierre y concurrencia antes de ampliar el MVP. La
-auditoría y la evidencia de esta fase están enlazadas al final. Los atajos por
-fragmento todavía no están implementados: se conserva el F8 provisional.
+La fase de estabilización quedó en `fix/lifecycle-stability`, `0.2.1.dev0`.
+La rama `feat/fragment-shortcuts`, `0.3.0.dev0`, agrega atajos persistentes por
+fragmento. El 29 de octubre el autor confirmó el recorrido manual de asignación,
+modificación, eliminación, reinicio, persistencia, rechazo de duplicados e
+inserción. Bloc de notas conservó el contenido; VS Code insertó el fragmento
+correcto, pero su autoindentación añadió espacios, por lo que la exactitud en ese
+editor continúa condicionada a desactivar esa función. No hay un nuevo tag estable.
+
+La misma comprobación descubrió que la confirmación real de Control Total se
+interpretaba como cancelación por una comparación de identidad de Qt. La
+comparación se corrigió, se añadió una regresión con el diálogo real y el autor
+confirmó después la captura, el guardado cifrado y el retorno a Flujo Seguro.
+
+La primera apertura con esta rama migra SQLite de esquema 1 a 2 sin reescribir
+los fragmentos. **Antes de abrirla con tu biblioteca, cierra TypeLess y conserva
+una copia de la base.** `v0.2.0` no puede abrir el esquema nuevo. El
+[protocolo de fase 2](docs/evidence/phase-2-manual-protocol.md) incluye los pasos.
 
 ## Alcance del primer prototipo demostrable
 
@@ -66,10 +79,34 @@ Los botones `Editar` y `Eliminar` actúan sobre el fragmento seleccionado. Toda
 edición comienza en Flujo Seguro, aunque el fragmento se hubiera creado con
 Control Total. El borrado requiere confirmación.
 
+### Atajos por fragmento
+
+En `Biblioteca`, selecciona un fragmento y pulsa `Atajo…`. Escribe, por ejemplo,
+`Ctrl+Shift+F6` y pulsa `Guardar atajo`. La combinación aparece en la lista.
+Puedes modificarla en el mismo diálogo o usar `Quitar atajo`, sin borrar el
+fragmento. Cerrar y reabrir conserva las asociaciones; no hace falta seleccionar
+un fragmento para usar su combinación propia.
+
+Se admite Ctrl+Shift con A–Z, 0–9 o F1–F11. El orden, espacios y mayúsculas se
+normalizan. Se rechazan duplicados, Win, Alt, F12 y combinaciones fuera del
+conjunto admitido. F8 sin modificadores conserva exclusivamente la inserción
+del fragmento seleccionado; no es asignable. Ctrl+Shift+F8 es distinta de F8.
+
+Si Windows rechaza una reserva al cambiar un atajo, no se guarda la asociación
+candidata y se intenta restaurar el registro anterior. Si tampoco puede
+restaurarse, la aplicación queda en ERROR. Un conflicto al arrancar conserva la
+biblioteca: libera la combinación ocupada y pulsa `Restablecer`. Windows detecta
+reservas globales, no todos los comandos locales de los editores; elige
+combinaciones que no quieras usar en esos editores mientras TypeLess esté abierto.
+
+Cambiar atajos o actualizar la biblioteca reinicia brevemente su registro, con
+inserción suspendida. La captura sigue siendo exclusivamente voluntaria.
+
 La base local se guarda en `%LOCALAPPDATA%/TypeLess/fragments.sqlite3`. DPAPI
 protege título y contenido con las credenciales del usuario de Windows. No se
 guarda una clave en el repositorio ni se garantiza recuperación desde otra
-cuenta o equipo. Las fechas y el modo de aprobación son metadatos sin cifrar.
+cuenta o equipo. Identificadores, fechas, modo y combinaciones son metadatos
+sin cifrar; títulos y textos permanecen cifrados.
 
 El filtro reconoce asignaciones de credenciales, claves privadas, algunos
 tokens y correos electrónicos. Una coincidencia en Flujo Seguro descarta toda
@@ -102,7 +139,7 @@ deben evitarse durante la demostración de esta etapa.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-La suite de esta fase contiene 90 pruebas. Combina dobles de captura/inserción,
+La suite local contiene 138 pruebas. Combina dobles de captura/inserción,
 Qt fuera de pantalla y SQLite/DPAPI reales. No sustituye la comprobación manual
 en aplicaciones externas. La prueba nativa opcional de inicio y detención del
 listener se ejecuta en Windows con:
@@ -114,6 +151,17 @@ listener se ejecuta en Windows con:
 Este script activa el listener únicamente durante los ciclos solicitados,
 descarta las entradas y no comprueba la exactitud del texto capturado.
 
+Para comprobar el registro real de atajos, cierra TypeLess y libera F8,
+Ctrl+Shift+F6/F7; después ejecuta:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\check_shortcut_lifecycle.py --cycles 20
+```
+
+Este comprobador no captura ni inserta texto. Ensaya un conflicto parcial
+controlado, su recuperación y mensajes dirigidos al propio servicio, no
+combinaciones físicas ni compatibilidad con editores.
+
 ## Documentación
 
 - [Arquitectura inicial](docs/architecture.md)
@@ -124,8 +172,11 @@ descarta las entradas y no comprueba la exactitud del texto capturado.
 - [Auditoría y seguimiento técnico](docs/technical-followup.md)
 - [Matriz de trazabilidad](docs/traceability.md)
 - [Evidencia de estabilización](docs/evidence/phase-1-stability.md)
+- [Evidencia de atajos configurables](docs/evidence/phase-2-shortcuts.md)
+- [Protocolo manual de atajos](docs/evidence/phase-2-manual-protocol.md)
 - [Decisión de arquitectura ADR-0001](docs/adr/0001-aplicacion-escritorio-windows.md)
 - [Persistencia y filtrado ADR-0002](docs/adr/0002-persistencia-y-filtrado.md)
+- [Atajos por fragmento ADR-0003](docs/adr/0003-atajos-por-fragmento.md)
 - [Política de seguridad](SECURITY.md)
 
 ## Uso responsable

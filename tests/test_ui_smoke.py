@@ -6,10 +6,11 @@ import sys
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT / "src"))
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QRadioButton
 
 from typeless.application import TypeLessApplication
-from typeless.domain import CaptureSession
+from typeless.domain import CaptureMode, CaptureSession, SessionState
 from typeless.ui import MainWindow
 
 
@@ -44,10 +45,10 @@ class MainWindowSmokeTests(unittest.TestCase):
         )
 
     def setUp(self) -> None:
-        application = TypeLessApplication(
+        self.application = TypeLessApplication(
             CaptureSession(), FakeCapture(), FakeInjector(), FakeHotkey()
         )
-        self.window = MainWindow(application)
+        self.window = MainWindow(self.application)
         self.qt_application.processEvents()
 
     def tearDown(self) -> None:
@@ -87,6 +88,26 @@ class MainWindowSmokeTests(unittest.TestCase):
         finally:
             QMessageBox.warning = original_warning
 
+        self.assertTrue(safe_mode.isChecked())
+
+    def test_total_control_real_confirmation_starts_capture(self) -> None:
+        total_mode = self.window.findChild(QRadioButton, "totalModeRadio")
+        safe_mode = self.window.findChild(QRadioButton, "safeModeRadio")
+        start_button = self.window.findChild(QPushButton, "startButton")
+
+        def accept_confirmation() -> None:
+            for widget in QApplication.topLevelWidgets():
+                if isinstance(widget, QMessageBox):
+                    widget.button(QMessageBox.StandardButton.Ok).click()
+                    return
+
+        total_mode.setChecked(True)
+        QTimer.singleShot(0, accept_confirmation)
+        start_button.click()
+        self.qt_application.processEvents()
+
+        self.assertEqual(SessionState.CAPTURING_TOTAL, self.application.snapshot.state)
+        self.assertEqual(CaptureMode.TOTAL_CONTROL, self.application.snapshot.review_mode)
         self.assertTrue(safe_mode.isChecked())
 
 

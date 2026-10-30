@@ -11,6 +11,7 @@ from typeless.adapters.sqlite_fragments import SqliteFragmentRepository
 from typeless.adapters.windows_dpapi import WindowsDataProtector
 from typeless.application.library import FragmentLibrary
 from typeless.domain.fragments import FragmentNotFoundError, StorageError
+from typeless.domain import CaptureMode
 from typeless.domain.shortcuts import DuplicateShortcutError, Shortcut, ShortcutValidationError
 
 
@@ -65,6 +66,9 @@ class ShortcutStorageTests(unittest.TestCase):
         restored = self.library.get("legacy")
         self.assertEqual("<h1>Árbol</h1>\n\tfin", restored.text)
         self.assertEqual("2026-10-17", restored.summary.created_at)
+        self.assertEqual("2026-10-17", restored.summary.updated_at)
+        self.assertEqual("Ejemplo anterior", restored.summary.title)
+        self.assertEqual(CaptureMode.SAFE, restored.summary.mode)
         self.assertIsNone(restored.summary.shortcut)
         with closing(sqlite3.connect(self.path)) as connection:
             self.assertEqual(2, connection.execute("PRAGMA user_version").fetchone()[0])
@@ -150,6 +154,18 @@ class ShortcutStorageTests(unittest.TestCase):
         with self.assertRaises(StorageError):
             self.library.assign_shortcut(saved.summary.identifier, "Ctrl+Shift+L")
         self.assertEqual(Shortcut("K"), self.library.get(saved.summary.identifier).summary.shortcut)
+
+    def test_damaged_v2_schema_is_not_silently_recreated_as_empty_library(self) -> None:
+        with closing(sqlite3.connect(self.path)) as connection, connection:
+            connection.execute("PRAGMA user_version = 2")
+            connection.execute("CREATE TABLE fragment_shortcuts (fragment_id TEXT PRIMARY KEY, shortcut TEXT)")
+        with self.assertRaises(StorageError):
+            self.library.summaries()
+        with closing(sqlite3.connect(self.path)) as connection:
+            self.assertIsNone(connection.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'fragments'"
+            ).fetchone())
+            self.assertEqual(2, connection.execute("PRAGMA user_version").fetchone()[0])
 
 
 if __name__ == "__main__":

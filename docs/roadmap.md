@@ -55,8 +55,15 @@ Fecha objetivo: 20 al 26 de octubre de 2026.
 Avance del 18 de octubre, rama `fix/lifecycle-stability`, `0.2.1.dev0`:
 auditoría, matriz de trazabilidad y correcciones de arranque, cierre, errores
 y concurrencia. Suite ampliada a 90 pruebas y 20 ciclos nativos de listener
-aprobados. Falta repetir la demostración externa tras estas correcciones.
-Se conserva `v0.2.0` como referencia estable; todavía no se cierra `v0.3.0`.
+aprobados.
+
+Actualización del 29 de octubre, rama `feat/fragment-shortcuts`, `0.3.0.dev0`:
+atajos persistentes, migración SQLite, conflictos, edición y reinicio fueron
+comprobados por el autor. La corrección del diálogo real de Control Total quedó
+cubierta por una regresión y la suite local alcanzó 138 pruebas. Bloc de notas
+conservó el contenido; VS Code requiere desactivar su autoindentación para no
+añadir espacios a la secuencia inyectada. Se conserva `v0.2.0` como referencia
+estable; todavía falta consolidar el commit, repetir CI y crear `v0.3.0`.
 
 - Atajos persistentes y validación de conflictos internos.
 - Pruebas en VS Code y Bloc de notas.
@@ -68,9 +75,10 @@ Salida prevista: `v0.3.0`.
 
 Orden restante para la revisión de finales de octubre/principios de noviembre:
 
-1. Atajos por fragmento y migración compatible de SQLite (fase 2 del encargo).
-2. Protocolo de compatibilidad y bitácora real por aplicación (fase 3).
-3. Consolidación de límites e instrumentos experimentales sin resultados
+1. Consolidar la evidencia manual, el commit de cierre y CI de `0.3.0.dev0`.
+2. Mantener explícita la limitación de autoindentación de VS Code y completar
+   la bitácora reproducible que no fue adjuntada al reporte manual.
+3. Consolidar límites e instrumentos experimentales sin resultados
    inventados (fases 4 y 5).
 4. Resumen ejecutivo y matriz actualizada para los orientadores (fase 6).
 
