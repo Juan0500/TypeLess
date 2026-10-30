@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "typeless"
-version = "0.3.0.dev0"
+version = "0.3.0"
 description = "Prototipo académico para captura voluntaria y reutilización de fragmentos de código."
 readme = "README.md"
 requires-python = ">=3.12"

@@ -60,7 +60,7 @@ Entorno reportado/inspeccionado el 29 de octubre:
 | Campo | Valor |
 |---|---|
 | Rama | `feat/fragment-shortcuts` |
-| Base Git | `6343052`; corrección de Control Total todavía local |
+| Base Git | `0cab444`; corrección de Control Total incluida |
 | Versión TypeLess | `0.3.0.dev0` |
 | Windows | Windows 11 Home Single Language, build 26200 |
 | Distribuciones de entrada | Español Uruguay y Portugués Brasil |

@@ -1,8 +1,8 @@
 # Fase 2 — Atajos configurables por fragmento
 
 Fecha: 18 de octubre de 2026. Rama: `feat/fragment-shortcuts`.
-Versión de desarrollo: `0.3.0.dev0`. Base: `1bad0e9`, estabilización de fase 1.
-Referencia estable conservada: `v0.2.0`, commit `e31140b`.
+Versión cerrada el 29 de octubre: `v0.3.0`. Base: `1bad0e9`, estabilización de
+fase 1. Referencia estable anterior: `v0.2.0`, commit `e31140b`.
 
 ## 1. Funcionalidades implementadas
 
@@ -98,6 +98,8 @@ git diff --check
 | CI Windows, Python 3.12 | 135 aprobadas en 13,077 s | Commit `6343052` |
 | CI Windows, Python 3.14 | 135 aprobadas en 14,061 s | Mismo commit |
 | Suite local posterior al recorrido | 138 aprobadas | Incluye regresiones de registro, esquema 2 incompleto y confirmación real de Control Total |
+| CI de cierre #6, Python 3.12 | 138 aprobadas | Commit `0cab444` |
+| CI de cierre #6, Python 3.14 | 138 aprobadas | Commit `0cab444` |
 | Repetición de registro/aplicación | 10 ejecuciones de 23 pruebas, todas aprobadas | Dobles de API y SQLite/DPAPI reales |
 | Migración de base esquema 1 | Aprobada | BLOB DPAPI, fechas, modo y texto preservados |
 | Migración rechazada | Aprobada | Base y versión anteriores conservadas |
@@ -110,18 +112,16 @@ git diff --check
 | Combinaciones físicas y destino externo | Ejecutadas con observaciones | Bloc de notas aprobado; VS Code selecciona el fragmento correcto, pero su autoindentación añade espacios |
 | Control Total desde interfaz real | Aprobado tras corrección | Se corrigió la comparación de la confirmación Qt y el autor repitió captura, guardado cifrado y retorno a Flujo Seguro |
 
-[CI final de código](https://github.com/Juan0500/TypeLess/actions/runs/39165106686).
-Las actualizaciones documentales posteriores no alteran el código comprobado.
-Módulo e instalación editable coinciden en `0.3.0.dev0`; no hay dependencias
-incompatibles según `pip check`.
+[CI inicial de la fase](https://github.com/Juan0500/TypeLess/actions/runs/39165106686)
+y CI de cierre #6 aprobada el 29 de octubre. Módulo e instalación editable
+coinciden en `0.3.0`; no hay dependencias incompatibles según `pip check`.
 
 La primera comprobación nativa no pudo reservar una combinación y **no se
 consideró aprobada**. Tras el aviso del autor de que cerró TypeLess se repitió
 correctamente. Los mensajes al propio hilo no demuestran pulsaciones físicas,
 exactitud de inserción externa ni tratamiento de todas las distribuciones.
 No se midió ni se afirma mejora de productividad. La suite de 138 pruebas y la
-corrección posterior aún corresponden al directorio de trabajo local; requieren
-commit y CI antes de atribuirlas a una revisión publicada.
+corrección posterior quedaron publicadas en `0cab444` y aprobadas en CI #6.
 
 ## 5. Requisitos completados y pendientes
 
@@ -175,14 +175,11 @@ debe seguir insertando B. Repetir en ambos editores antes de declarar aceptació
 
 ## 8. Preparación para demostración académica
 
-La rama está preparada para **cierre técnico y demostración guiada**, todavía no
-para publicar una versión estable nueva. Hay avance demostrable: asociaciones
-persistentes, migración, validación, recuperación de fallos, recorrido manual y
-trazabilidad. Antes del tag deben consolidarse los cambios locales y ejecutarse
-CI sobre la suite de 138 pruebas.
+La fase alcanzó el **cierre técnico y la demostración guiada**. Hay evidencia de
+asociaciones persistentes, migración, validación, recuperación de fallos,
+recorrido manual, trazabilidad y CI sobre 138 pruebas.
 
-No se fusionó esta funcionalidad en `main` ni se creó un tag estable. La
-aprobación académica y la evaluación experimental no se infieren de la CI ni del
-reporte manual. La siguiente fase es consolidar el commit/CI, mantener explícita
-la limitación de VS Code y comenzar los instrumentos de evaluación, conservando
-la referencia estable.
+La funcionalidad se fusiona en `main` y se etiqueta como `v0.3.0` después de este
+registro de cierre. La aprobación académica y la evaluación experimental no se
+infieren de la CI ni del reporte manual. La siguiente fase debe mantener explícita
+la limitación de VS Code y comenzar los instrumentos de evaluación.

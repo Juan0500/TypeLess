@@ -13,18 +13,15 @@ El sistema se diseña con privacidad por defecto:
 
 ## Estado del proyecto
 
-La versión estable `v0.2.0` incorpora una biblioteca SQLite con títulos y
-contenido cifrados por DPAPI, filtrado preventivo y edición de fragmentos.
-El recorrido manual fue confirmado por el usuario. La versión anterior
-`v0.1.0` conserva la demostración en memoria.
-
-La fase de estabilización quedó en `fix/lifecycle-stability`, `0.2.1.dev0`.
-La rama `feat/fragment-shortcuts`, `0.3.0.dev0`, agrega atajos persistentes por
-fragmento. El 29 de octubre el autor confirmó el recorrido manual de asignación,
+La versión estable `v0.3.0` incorpora la biblioteca SQLite cifrada de `v0.2.0`
+y agrega atajos persistentes por fragmento, recuperación de conflictos y las
+correcciones de estabilidad del ciclo de captura. El 29 de octubre el autor
+confirmó el recorrido manual de asignación,
 modificación, eliminación, reinicio, persistencia, rechazo de duplicados e
 inserción. Bloc de notas conservó el contenido; VS Code insertó el fragmento
 correcto, pero su autoindentación añadió espacios, por lo que la exactitud en ese
-editor continúa condicionada a desactivar esa función. No hay un nuevo tag estable.
+editor continúa condicionada a desactivar esa función. La CI de cierre aprobó
+las 138 pruebas en Python 3.12 y 3.14.
 
 La misma comprobación descubrió que la confirmación real de Control Total se
 interpretaba como cancelación por una comparación de identidad de Qt. La

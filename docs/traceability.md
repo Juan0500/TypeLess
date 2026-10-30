@@ -11,12 +11,13 @@ el ensayo externo en Bloc de notas/VS Code después de las correcciones.
 La CI de Windows también aprobó las 90 pruebas con Python 3.12 y 3.14 en
 el commit de código `633e54a`.
 
-Actualización de fase 2, 29 de octubre: la rama `feat/fragment-shortcuts`,
-`0.3.0.dev0`, implementa las asociaciones persistentes y fue recorrida
-manualmente por el autor. La corrección del diálogo real de Control Total y dos
+Actualización de fase 2, 29 de octubre: `v0.3.0` implementa las asociaciones
+persistentes y fue recorrida manualmente por el autor. La corrección del diálogo
+real de Control Total y dos
 regresiones adicionales elevan el directorio de trabajo a 138 pruebas locales
-aprobadas. Esos cambios todavía requieren commit y CI. Bloc de notas conservó
-el contenido; VS Code añadió espacios con su autoindentación activa.
+aprobadas. El commit de código `0cab444` aprobó CI #6 con Python 3.12 y 3.14.
+Bloc de notas conservó el contenido; VS Code añadió espacios con su
+autoindentación activa.
 
 Las rutas de implementación son relativas a `src/typeless`; las de prueba son
 relativas a `tests`. «Aprobado» se refiere al alcance indicado de la prueba.
@@ -66,7 +67,7 @@ relativas a `tests`. «Aprobado» se refiere al alcance indicado de la prueba.
 
 Las correcciones EST-01 a EST-09 tienen evidencia en fase 1; EST-10 requiere
 reproducción manual con búsqueda abierta. Los atajos por fragmento y Control
-Total tienen confirmación funcional del autor. Continúan pendientes el commit/CI
-de los cambios locales, la repetición exacta de VS Code sin autoindentación, la
-bitácora detallada de ciclos/conflictos, los instrumentos de productividad y la
-aprobación académica.
+Total tienen confirmación funcional del autor y CI en Python 3.12/3.14. Continúan
+pendientes la repetición exacta de VS Code sin autoindentación, la bitácora
+detallada de ciclos/conflictos, los instrumentos de productividad y la aprobación
+académica.

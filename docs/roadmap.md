@@ -57,13 +57,14 @@ auditoría, matriz de trazabilidad y correcciones de arranque, cierre, errores
 y concurrencia. Suite ampliada a 90 pruebas y 20 ciclos nativos de listener
 aprobados.
 
-Actualización del 29 de octubre, rama `feat/fragment-shortcuts`, `0.3.0.dev0`:
+Actualización del 29 de octubre, versión `0.3.0`:
 atajos persistentes, migración SQLite, conflictos, edición y reinicio fueron
 comprobados por el autor. La corrección del diálogo real de Control Total quedó
-cubierta por una regresión y la suite local alcanzó 138 pruebas. Bloc de notas
+cubierta por una regresión; la suite de 138 pruebas aprobó localmente y en CI
+con Python 3.12 y 3.14. Bloc de notas
 conservó el contenido; VS Code requiere desactivar su autoindentación para no
-añadir espacios a la secuencia inyectada. Se conserva `v0.2.0` como referencia
-estable; todavía falta consolidar el commit, repetir CI y crear `v0.3.0`.
+añadir espacios a la secuencia inyectada. `v0.2.0` se conserva como referencia
+anterior y `v0.3.0` cierra el MVP estable.
 
 - Atajos persistentes y validación de conflictos internos.
 - Pruebas en VS Code y Bloc de notas.
@@ -71,20 +72,19 @@ estable; todavía falta consolidar el commit, repetir CI y crear `v0.3.0`.
 - Prueba repetida de estabilidad.
 - Evidencias vinculadas a RF y RNF.
 
-Salida prevista: `v0.3.0`.
+Salida alcanzada: `v0.3.0`.
 
 Orden restante para la revisión de finales de octubre/principios de noviembre:
 
-1. Consolidar la evidencia manual, el commit de cierre y CI de `0.3.0.dev0`.
-2. Mantener explícita la limitación de autoindentación de VS Code y completar
+1. Mantener explícita la limitación de autoindentación de VS Code y completar
    la bitácora reproducible que no fue adjuntada al reporte manual.
-3. Consolidar límites e instrumentos experimentales sin resultados
+2. Consolidar límites e instrumentos experimentales sin resultados
    inventados (fases 4 y 5).
-4. Resumen ejecutivo y matriz actualizada para los orientadores (fase 6).
+3. Resumen ejecutivo y matriz actualizada para los orientadores (fase 6).
 
-Las fechas son objetivos de planificación, no evidencia de finalización ni
-aprobación académica. Si los atajos necesitan más tiempo, la revisión puede
-mostrar el flujo estable por F8 y declarar explícitamente lo pendiente.
+Las fechas son objetivos de planificación. El cierre técnico y la CI no
+equivalen a aprobación académica; la revisión debe declarar explícitamente las
+limitaciones y evidencias todavía pendientes.
 
 ## Etapa 4 — Evaluación
 
