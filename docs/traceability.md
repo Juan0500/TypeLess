@@ -41,7 +41,7 @@ relativas a `tests`. «Aprobado» se refiere al alcance indicado de la prueba.
 | RF-15 | Filtro sobre título y texto antes de escribir | `test_sensitive_filter.py`, `test_secure_storage.py` | Aprobado para patrones iniciales | Etapa 2 | No garantiza detección de todo dato sensible |
 | RF-16 | Rechazo sin escritura y buffer descartado | `test_library_application.py`, `test_library_ui.py` | Aprobado | Etapa 2 | Mantener regresión al ampliar biblioteca |
 | RF-17 | Patrones locales fijos | Sin administrador de patrones | Pendiente, fuera del MVP | Línea base | No ampliar para esta revisión |
-| RF-18 | Confirmación explícita de Control Total | `test_ui_smoke.py`, incluido diálogo real; recorrido manual | Aprobado tras corregir comparación de Qt | Etapa 2 y fase 2 | Ejecutar CI del cambio local |
+| RF-18 | Confirmación explícita de Control Total | `test_ui_smoke.py`, incluido diálogo real; recorrido manual | Aprobado tras corregir comparación de Qt | Etapa 2, fase 2 y CI #6 | Mantener regresión |
 | RF-19 | Omisión del filtro por una captura/edición, sin omitir cifrado | `test_library_application.py`, `test_secure_storage.py`; recorrido con dato sintético | Aprobado | Etapa 2 y fase 2 | Mantener cifrado obligatorio |
 | RF-20 | Etiqueta de modo durante captura y revisión | `test_ui_smoke.py`, `test_library_application.py`; observación manual | Aprobado en recorrido ensayado | Etapa 2 y fase 2 | Captura de pantalla sintética no adjuntada |
 | RF-21 | Revisión previa editable | `test_application.py`, `test_library_ui.py` | Aprobado | Etapas 1 y 2 | No implica corrección automática del código |
@@ -71,3 +71,7 @@ Total tienen confirmación funcional del autor y CI en Python 3.12/3.14. Contin�
 pendientes la repetición exacta de VS Code sin autoindentación, la bitácora
 detallada de ciclos/conflictos, los instrumentos de productividad y la aprobación
 académica.
+
+La clasificación de brechas, decisiones de alcance y criterios de entrada al
+piloto se mantienen en
+[`pre-evaluation-gap-audit.md`](pre-evaluation-gap-audit.md).

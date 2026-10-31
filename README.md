@@ -168,6 +168,7 @@ combinaciones físicas ni compatibilidad con editores.
 - [Evidencia de la etapa 2](docs/evidence/stage-2.md)
 - [Auditoría y seguimiento técnico](docs/technical-followup.md)
 - [Matriz de trazabilidad](docs/traceability.md)
+- [Auditoría de brechas previa a evaluación](docs/pre-evaluation-gap-audit.md)
 - [Evidencia de estabilización](docs/evidence/phase-1-stability.md)
 - [Evidencia de atajos configurables](docs/evidence/phase-2-shortcuts.md)
 - [Protocolo manual de atajos](docs/evidence/phase-2-manual-protocol.md)

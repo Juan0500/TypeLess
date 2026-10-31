@@ -74,13 +74,28 @@ anterior y `v0.3.0` cierra el MVP estable.
 
 Salida alcanzada: `v0.3.0`.
 
+## Etapa 3.5 — Preparación experimental
+
+Inicio: 31 de octubre de 2026.
+
+La [auditoría de brechas](pre-evaluation-gap-audit.md) concluye que no falta una
+función central del MVP para el piloto. La entrada a evaluación queda condicionada
+a estandarizar VS Code, definir la medición visible, completar la bitácora por
+repetición y revisar la privacidad del instrumento. RF-17 y las capacidades de
+selección, pegado, mouse y autocompletado permanecen fuera del alcance.
+
+- Protocolo y fragmentos sintéticos definitivos.
+- Planilla de recolección sin contenido privado.
+- Repetición de compatibilidad con configuración controlada.
+- Piloto de instrucciones, medición y manejo de fallos.
+
+Salida prevista: puerta de entrada al piloto aprobada.
+
 Orden restante para la revisión de finales de octubre/principios de noviembre:
 
-1. Mantener explícita la limitación de autoindentación de VS Code y completar
-   la bitácora reproducible que no fue adjuntada al reporte manual.
-2. Consolidar límites e instrumentos experimentales sin resultados
-   inventados (fases 4 y 5).
-3. Resumen ejecutivo y matriz actualizada para los orientadores (fase 6).
+1. Completar la preparación experimental de etapa 3.5.
+2. Ejecutar piloto y evaluación con datos reproducibles.
+3. Resumen ejecutivo y matriz actualizada para los orientadores.
 
 Las fechas son objetivos de planificación. El cierre técnico y la CI no
 equivalen a aprobación académica; la revisión debe declarar explícitamente las
