@@ -169,6 +169,7 @@ combinaciones físicas ni compatibilidad con editores.
 - [Auditoría y seguimiento técnico](docs/technical-followup.md)
 - [Matriz de trazabilidad](docs/traceability.md)
 - [Auditoría de brechas previa a evaluación](docs/pre-evaluation-gap-audit.md)
+- [Protocolo de piloto para la evaluación](docs/evaluation-pilot-protocol.md)
 - [Evidencia de estabilización](docs/evidence/phase-1-stability.md)
 - [Evidencia de atajos configurables](docs/evidence/phase-2-shortcuts.md)
 - [Protocolo manual de atajos](docs/evidence/phase-2-manual-protocol.md)

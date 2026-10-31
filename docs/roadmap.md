@@ -84,8 +84,8 @@ a estandarizar VS Code, definir la medición visible, completar la bitácora por
 repetición y revisar la privacidad del instrumento. RF-17 y las capacidades de
 selección, pegado, mouse y autocompletado permanecen fuera del alcance.
 
-- Protocolo y fragmentos sintéticos definitivos.
-- Planilla de recolección sin contenido privado.
+- Protocolo y fragmentos sintéticos preparados; falta validarlos en el piloto.
+- Planilla de recolección preparada, con fases separadas y sin contenido privado.
 - Repetición de compatibilidad con configuración controlada.
 - Piloto de instrucciones, medición y manejo de fallos.
 

@@ -87,3 +87,12 @@ El piloto puede comenzar cuando todos los puntos siguientes estén presentes:
 
 La evaluación no cierra el TCC: después siguen análisis, discusión de
 limitaciones, conclusiones, revisión académica y la entrega `v1.0.0`.
+
+## Avance del 31 de octubre
+
+El primer punto quedó preparado mediante el
+[protocolo de piloto](evaluation-pilot-protocol.md) y una planilla local de
+recolección. El instrumento separa piloto de evaluación definitiva, distingue
+configuración inicial de ejecución, calcula duración desde fotogramas y excluye
+contenido real. Su validez todavía debe confirmarse al ejecutar el piloto; este
+avance no aprueba por sí solo la puerta de entrada.
