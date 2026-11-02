@@ -14,7 +14,7 @@
 | Almacenamiento | SQLite local; títulos y contenidos protegidos con Windows DPAPI |
 | Versión de referencia | `v0.3.0` (MVP estable; mantener congelado para la evaluación salvo corrección imprescindible) |
 | Situación académica | Prototipo implementado; preparación experimental en curso; evaluación comparativa definitiva pendiente |
-| Etapa actual | **3.5 — Preparación experimental** |
+| Etapa actual | **3.5 — Preparación experimental** (rama neutral verificada; limpieza de referencia remota antigua pendiente) |
 | Última actualización de esta bitácora | **2026-11-02** |
 
 ### Objetivo funcional y límites
@@ -46,21 +46,24 @@ TypeLess permite iniciar voluntariamente una captura, revisar el fragmento, guar
 
 **Advertencia:** pruebas unitarias aprobadas y CI previa no equivalen a compatibilidad exacta con editores ni a demostrar ahorro de tiempo.
 
-### Estado de higiene revisado en la segunda captura del 02/11/2026
+### Estado de higiene y Git revisado el 02/11/2026
 
 - `git status --short --untracked-files=all` muestra **solo `?? probarTypeLess.html`**. No hay modificaciones de archivos versionados mostradas por ese comando; `??` significa archivo sin seguimiento, **no commit pendiente**. No incorporar automáticamente el HTML al repositorio.
 - La carpeta temporal de validación **ya no aparece en `git status`**, coherente con haberla movido fuera de la carpeta de trabajo; **el comando por sí solo no prueba que el respaldo exista**. Verificar su existencia en `~/TypeLess-respaldos/` antes de marcar la limpieza completa.
 - `git branch -a` muestra **dos referencias con nombre provisional**: la rama local activa y su equivalente remoto. `origin/HEAD` apunta a `origin/main`. La nomenclatura neutral aún está **pendiente**.
 - La consulta de nombres de herramientas auxiliares en mensajes de commit devolvió **cero coincidencias** dentro del historial alcanzable localmente.
 - La consulta de nombres de herramientas auxiliares en rutas de archivos versionados devolvió **cero coincidencias en archivos versionados actuales**. Eso **no audita el contenido de cada versión histórica, autorías de commits, ramas no descargadas o incidencias/PRs de GitHub**.
-- `docs/seguimiento-proyecto.md` **no aparece aún en esa salida**; confirmar que se descargue y copie a `docs/` antes de `git add`. Esta versión del archivo refleja la segunda captura.
+- **Actualización posterior verificada por captura:** `docs/seguimiento-proyecto.md` se añadió y confirmó en el commit `53cf182` (`docs: agregar bitacora de continuidad`), con **1 archivo nuevo y 165 líneas agregadas**. Se publicó la rama neutral `evaluacion/preparacion-piloto` mediante `git push -u origin evaluacion/preparacion-piloto`; GitHub devolvió la dirección para crear una PR. No hay evidencia todavía de una PR creada o de un merge a `main`.
+- La advertencia `LF will be replaced by CRLF` al agregar la bitácora **no es un error**; conviene mantener una política consistente de finales de línea en el repositorio.
+- **Verificado posteriormente el 02/11/2026:** `git status -sb` muestra seguimiento de `origin/evaluacion/preparacion-piloto`, con `docs/seguimiento-proyecto.md` modificado localmente y `probarTypeLess.html` sin seguimiento; `git branch -vv` confirma que la rama local apunta a `53cf182` y sigue a su equivalente remoto; se ejecutó `git fetch origin --prune`; la comparación contra la rama remota antigua no mostró commits faltantes en la nueva. Todavía resta confirmar que ninguna PR abierta dependa de la antigua rama y verificar la copia de seguridad externa antes de dar por terminada toda la higiene.
 
 **No ejecutar a ciegas `git add .`, `git clean -fd`, `git reset --hard`, reescritura de historial ni eliminación de ramas remotas.** Conservar trabajos útiles antes de limpiar.
 
 ## 3. Próximo trabajo: tareas en orden
 
 - [ ] **TCC-001 — Higiene de repositorio (parcialmente verificada):** el único archivo sin seguimiento visible es `probarTypeLess.html`; verificar el respaldo externo de la carpeta temporal de validación, decidir destino del HTML y completar, si se requiere, auditoría de autorías/objetos históricos. Las rutas actuales y mensajes de commits revisados no mostraron coincidencias. No reescribir commits publicados.
-- [ ] **TCC-002 — Rama neutral:** renombrar la rama local activa a `evaluacion/preparacion-piloto`, publicar con seguimiento (`git push -u origin evaluacion/preparacion-piloto`), verificar la rama nueva y solo entonces decidir la retirada de la rama remota antigua mediante un comando explícito, solo después de confirmar la nueva rama. No eliminar una rama remota mientras esté activa en otros lugares.
+- [x] **TCC-002 — Publicación y comprobación de rama neutral:** rama local `evaluacion/preparacion-piloto`, publicada en `origin` y con seguimiento verificado; commit `53cf182` incorpora exclusivamente esta bitácora. La comparación con la rama anterior no mostró commits exclusivos de esta última.
+- [ ] **TCC-002B — Retiro de referencia de rama anterior:** confirmar que la antigua rama remota no contiene commits ausentes en la nueva y que ninguna PR/collaborador depende de ella; solo entonces, si corresponde, borrar la rama remota anterior. Este paso es opcional respecto al funcionamiento del producto y no elimina entradas de sistemas externos ni reescribe historial.
 - [ ] **TCC-003 — Entorno controlado de VS Code:** configurar un *workspace* de prueba con autoindentación, sugerencias, formato automático y extensiones que modifiquen texto desactivadas. Registrar versión y configuración exacta.
 - [ ] **TCC-004 — Exactitud de inserción:** ejecutar `TXT-01`, `PY-01` y `JSON-01` del protocolo en un documento vacío, tanto en Bloc de notas como en VS Code. Comparar caracteres, espacios, saltos de línea e indentación. Registrar fallo y repetición, sin sustituir el intento inicial.
 - [ ] **TCC-005 — EST-10:** reproducir el caso del foco de Bloc de notas con la búsqueda abierta; decidir explícitamente si queda excluido del protocolo y registrar la limitación.
@@ -73,7 +76,7 @@ TypeLess permite iniciar voluntariamente una captura, revisar el fragmento, guar
 
 ### Bloqueo inmediato para la siguiente sesión
 
-**Completar TCC-001 / iniciar TCC-002 tras incorporar esta bitácora**. No se modifica el motor de captura/inserción mientras no aparezca un defecto reproducible que invalide el piloto. El primer cambio de producto, si llega a ser necesario, deberá acompañarse de una prueba de regresión.
+**Comprobar si existen PR abiertas asociadas a la rama antigua y resolver TCC-002B**, luego continuar TCC-003 (espacio de trabajo experimental de VS Code) sin modificar el motor de captura/inserción mientras no aparezca un defecto reproducible que invalide el piloto. El primer cambio de producto, si llega a ser necesario, deberá acompañarse de una prueba de regresión.
 
 ## 4. Protocolo de pruebas que debe preservarse
 
@@ -139,6 +142,28 @@ Cambios documentales pendientes:
 - **Límite de la revisión:** la salida no prueba que el respaldo de la carpeta temporal exista ni descarta apariciones en contenidos históricos, metadatos de autor, PRs, issues o interfaces web externas.
 - **Archivos creados en este entorno:** esta versión actualizada de `seguimiento-proyecto.md` para copiar a `docs/` del repositorio. **Aún no confirmada ni publicada en GitHub**.
 - **Próxima acción precisa:** copiar la bitácora a `docs/`, verificar que el respaldo temporal exista y crear/publicar una rama con nombre neutral, sin incluir `probarTypeLess.html`.
+
+### Sesión 2026-11-02 — Bitácora publicada en rama neutral
+
+- **Tarea / ID:** TCC-002 (publicación confirmada; verificación final pendiente).
+- **Evidencia:** captura de VS Code con `git add -- docs/seguimiento-proyecto.md`, `git diff --cached --name-only`, `git commit` y `git push -u origin evaluacion/preparacion-piloto`.
+- **Commit creado:** `53cf182` (`docs: agregar bitacora de continuidad`), un único archivo nuevo, 165 líneas agregadas.
+- **Publicación:** GitHub recibió la nueva rama y ofreció crear una solicitud de incorporación; esto **no significa** que los cambios estén integrados en `main`.
+- **Advertencia no bloqueante:** aviso Git sobre LF/CRLF al agregar el archivo.
+- **Verificaciones pendientes en ese momento (ya resueltas):** estado, seguimiento remoto y comparación de commits entre rama nueva y antigua. Sigue pendiente confirmar respaldo de la carpeta temporal.
+- **Archivo sin seguimiento conocido:** `probarTypeLess.html`, intencionalmente excluido del commit; comprobar si permanece sin seguimiento.
+- **Siguiente acción precisa (completada después):** consultar estado/upstream y comparar ramas. Pendiente comprobar dependencias antes de retirar la referencia remota antigua; después iniciar TCC-003.
+
+### Sesión 2026-11-02 — Comprobación final de la rama publicada
+
+- **Tarea / ID:** TCC-002 completada; TCC-002B pendiente de comprobación de dependencias.
+- **Evidencia aportada:** captura de `git status -sb`, `git branch -vv`, `git fetch origin --prune` y `git log --oneline` para comparar la nueva rama remota contra la antigua.
+- **Resultado:** `evaluacion/preparacion-piloto` sigue a `origin/evaluacion/preparacion-piloto`; punta local `53cf182`; la comparación de ramas devolvió salida vacía, por lo que no se observaron commits exclusivos de la rama antigua.
+- **Cambios locales:** `docs/seguimiento-proyecto.md` figura modificado (`M`) porque se copió una actualización de la bitácora; `probarTypeLess.html` permanece sin seguimiento (`??`). No se ha creado un commit de esa modificación.
+- **Hallazgo documental:** una versión anterior de la bitácora conservaba literalmente el nombre de la rama provisional; se sustituyó por una referencia neutral en esta edición para evitar reintroducirlo.
+- **Precaución:** no se pudo comprobar desde la copia recibida si existe una solicitud de cambios abierta que dependa de la antigua rama. No eliminarla hasta comprobarlo en GitHub. Tampoco se ha confirmado aquí la existencia del respaldo externo de la carpeta temporal.
+- **Estado:** TCC-002 completada; TCC-002B pendiente. Las pruebas funcionales siguen en 138/138 según la ejecución del autor; no se han vuelto a ejecutar tras estos cambios exclusivamente documentales.
+- **Próximo paso preciso:** revisar las solicitudes de cambios abiertas en GitHub; si ninguna usa la rama anterior, eliminar esa referencia remota, actualizar esta bitácora y confirmar únicamente la documentación. Después iniciar TCC-003.
 
 ### Plantilla para próximas sesiones (copiar debajo)
 
