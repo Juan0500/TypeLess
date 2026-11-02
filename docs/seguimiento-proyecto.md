@@ -14,7 +14,7 @@
 | Almacenamiento | SQLite local; títulos y contenidos protegidos con Windows DPAPI |
 | Versión de referencia | `v0.3.0` (MVP estable; mantener congelado para la evaluación salvo corrección imprescindible) |
 | Situación académica | Prototipo implementado; preparación experimental en curso; evaluación comparativa definitiva pendiente |
-| Etapa actual | **3.5 — Preparación experimental** (tres fragmentos canónicos verificados en VS Code, TXT-01 verificado en Bloc de notas; piloto comparativo pendiente) |
+| Etapa actual | **3.5 — Preparación experimental** (TCC-003: versiones y configuración documentadas; TCC-004: comprobaciones de inserción realizadas; TCC-005: reproducción puntual satisfactoria; **siguiente TCC-006: auditar planilla y medición visible**; piloto comparativo pendiente) |
 | Última actualización de esta bitácora | **2026-11-02** |
 
 ### Objetivo funcional y límites
@@ -41,12 +41,52 @@ TypeLess permite iniciar voluntariamente una captura, revisar el fragmento, guar
 | `git log -1 --oneline` | `5c968ed` — `docs: preparar protocolo e instrumento del piloto` |
 | Suite `python -m unittest discover -s tests -v` | **138 pruebas; todas OK** (`Ran 138 tests in 6.777s`) en Windows y entorno virtual local |
 | Exactitud en VS Code experimental | **TXT-01, PY-01 y JSON-01: EXACTO**, según capturas de los verificadores Python del autor el 02/11/2026 |
-| Exactitud en Bloc de notas | **TXT-01: EXACTO**, según captura del verificador Python del autor el 02/11/2026 |
+| Inserción en Bloc de notas | **TXT-01: EXACTO** mediante verificador Python; el autor también informa éxito manual de **PY-01 y JSON-01** (no consta comparación automatizada de estos dos) |
+| Foco en Bloc de notas (EST-10) | El autor informó que la inserción llegó al documento en la posición que tenía el cursor antes de entrar en la búsqueda; caso concreto satisfactorio, sin afirmar comportamiento universal con todos los diálogos abiertos. |
 | HTML exploratorio en VS Code | **Satisfactorio visualmente**, sin comparación automática |
 | Piloto comparativo | **No realizado todavía** |
 | Evaluación definitiva de productividad | **No realizada todavía** |
 
 **Advertencia:** pruebas unitarias aprobadas y CI previa no equivalen a compatibilidad exacta con editores ni a demostrar ahorro de tiempo.
+
+### Entorno experimental documentado el 02/11/2026 (TCC-003)
+
+| Elemento | Valor informado por el autor |
+| --- | --- |
+| Sistema operativo | Microsoft Windows 11 Home Single Language — versión `10.0.26200`, compilación `26200` |
+| VS Code | `1.144.0` |
+| Python | `3.12.10` |
+| TypeLess | `0.3.0`, instalado en modo editable desde el proyecto local |
+| Dependencias indicadas por el paquete | `pynput`, `PySide6-Essentials` (no se han registrado versiones individuales) |
+| Bloc de notas | Paquete `Microsoft.WindowsNotepad`, versión `11.2607.14.0` |
+| Carpeta de ensayo | `TypeLess-piloto`, **separada del repositorio** |
+| Extensiones | Ventana de VS Code iniciada con `--disable-extensions`, según el procedimiento ejecutado por el autor |
+
+Configuración recibida íntegra para el espacio experimental `TypeLess-piloto/.vscode/settings.json`:
+
+```json
+{
+  "editor.autoIndent": "none",
+  "editor.detectIndentation": false,
+  "editor.formatOnType": false,
+  "editor.formatOnPaste": false,
+  "editor.formatOnSave": false,
+  "editor.quickSuggestions": false,
+  "editor.suggestOnTriggerCharacters": false,
+  "editor.inlineSuggest.enabled": false,
+  "editor.wordBasedSuggestions": "off",
+  "editor.tabCompletion": "off",
+  "editor.acceptSuggestionOnEnter": "off",
+  "editor.autoClosingBrackets": "never",
+  "editor.autoClosingQuotes": "never",
+  "editor.insertSpaces": true,
+  "editor.tabSize": 4,
+  "files.autoSave": "off",
+  "files.insertFinalNewline": false
+}
+```
+
+**Alcance de cierre de TCC-003:** versiones de los programas y configuración del editor registradas. **Aún deben anotarse para cada sesión cronometrada** distribución del teclado, fuente/zoom, estado del listener de TypeLess, herramienta de grabación y FPS reales; estos datos no se deben inventar ni deducir de la configuración. La carpeta experimental no se añadirá al repositorio.
 
 ### Estado de higiene y Git revisado el 02/11/2026
 
@@ -68,9 +108,9 @@ TypeLess permite iniciar voluntariamente una captura, revisar el fragmento, guar
 - [ ] **TCC-001 — Higiene de repositorio (parcialmente verificada):** el único archivo sin seguimiento visible es `probarTypeLess.html`; verificar el respaldo externo de la carpeta temporal de validación, decidir destino del HTML y completar, si se requiere, auditoría de autorías/objetos históricos. Las rutas actuales y mensajes de commits revisados no mostraron coincidencias. No reescribir commits publicados.
 - [x] **TCC-002 — Publicación y comprobación de rama neutral:** rama local `evaluacion/preparacion-piloto`, publicada en `origin` y con seguimiento verificado; commit `53cf182` incorpora exclusivamente esta bitácora. La comparación con la rama anterior no mostró commits exclusivos de esta última.
 - [ ] **TCC-002B — Retiro de referencia de rama anterior:** comparación de commits sin diferencias y cero PR abiertas verificados por capturas; todavía falta constatar desde la terminal la eliminación efectiva de la referencia remota antigua. Este paso no elimina entradas de sistemas externos ni reescribe historial.
-- [ ] **TCC-003 — Entorno controlado de VS Code (configuración aplicada; evidencia parcial):** se creó `TypeLess-piloto` fuera del repositorio, con `.vscode/settings.json` para desactivar funciones automáticas y una instancia de VS Code lanzada sin extensiones según informa el autor. Queda registrar versiones del entorno, comprobar el archivo completo de configuración y congelar sus valores para las mediciones.
-- [ ] **TCC-004 — Exactitud de inserción (4 de 6 combinaciones canónicas verificadas):** `TXT-01`, `PY-01` y `JSON-01` confirmados como `EXACTO` en VS Code; `TXT-01` confirmado como `EXACTO` en Bloc de notas; HTML adicional satisfactorio visualmente. Para completar la matriz de dos editores por tres tareas, faltan `PY-01` y `JSON-01` en Bloc de notas. Registrar cualquier fallo y repetición sin sustituir el intento inicial. Los controles existentes son prevalidaciones, no las 12 ejecuciones cronometradas del piloto.
-- [ ] **TCC-005 — EST-10:** reproducir el caso del foco de Bloc de notas con la búsqueda abierta; decidir explícitamente si queda excluido del protocolo y registrar la limitación.
+- [x] **TCC-003 — Versiones y configuración del entorno documentadas:** Windows 11 (`10.0.26200`), VS Code `1.144.0`, Python `3.12.10`, TypeLess `0.3.0` y Bloc de notas `11.2607.14.0`; contenido completo de `TypeLess-piloto/.vscode/settings.json` guardado en esta bitácora. Antes de cada intento piloto quedan controles operativos por sesión (teclado, zoom/fuente, listener y FPS) según el protocolo.
+- [x] **TCC-004 — Comprobación funcional preliminar de inserción (6 de 6 combinaciones ensayadas):** en VS Code `TXT-01`, `PY-01` y `JSON-01` dieron `EXACTO` con verificador; en Bloc de notas `TXT-01` dio `EXACTO` con verificador y `PY-01`, `JSON-01` fueron satisfactorias según comprobación manual informada por el autor. **Solo 4/6 combinaciones tienen evidencia de comparación automatizada**, por lo que no se afirma exactitud computacional de los otros dos casos. El HTML exploratorio fue visualmente satisfactorio. Estos ensayos no son los 12 intentos cronometrados del piloto.
+- [x] **TCC-005 — EST-10, comprobación puntual:** el autor confirmó que el fragmento se insertó en el documento de Bloc de notas, donde estaba el cursor antes de abrir el buscador. **Decisión experimental:** mantener diálogos/búsquedas abiertos fuera del protocolo de productividad 0.1, pues el protocolo evalúa documentos vacíos con foco en el editor. El caso puntual informado no garantiza el mismo comportamiento en otros diálogos o versiones.
 - [ ] **TCC-006 — Instrumento de medición:** verificar la planilla `TypeLess_registro_evaluacion.xlsx` y el procedimiento observable de fotogramas/FPS, pulsaciones, correcciones y exactitud. No guardar contenido privado.
 - [ ] **TCC-007 — Piloto:** realizar el mínimo de 12 intentos válidos de ejecución de `docs/evaluation-pilot-protocol.md`, más las 3 mediciones de configuración inicial. Clasificar cada intento y justificar exclusiones.
 - [ ] **TCC-008 — Revisión del piloto:** aprobar o ajustar protocolo, cantidad definitiva de repeticiones/participantes y criterios con orientadores antes de medir resultados finales.
@@ -80,7 +120,7 @@ TypeLess permite iniciar voluntariamente una captura, revisar el fragmento, guar
 
 ### Bloqueo inmediato para la siguiente sesión
 
-**Continuar TCC-004:** verificar `PY-01` y `JSON-01` en Bloc de notas, usando archivos nuevos y comparación automática de texto. Después completar TCC-003 registrando versiones de Windows, VS Code y Bloc de notas, así como la configuración exacta del editor. Antes del piloto, revisar TCC-005 (EST-10) y TCC-006 (instrumento/FPS). No modificar el motor de inserción sin un defecto reproducible.
+**Continuar TCC-006 (único paso siguiente):** obtener y auditar la **plantilla vacía** `TypeLess_registro_evaluacion.xlsx` descrita en `docs/evaluation-pilot-protocol.md`, verificando las hojas `Resumen` y `Mediciones`, fórmulas de fotogramas/FPS, clasificación de exactitud y validez, campos de pulsaciones y correcciones, y privacidad. El archivo no se encuentra en los materiales extraídos del repositorio compartidos en esta conversación: pedirlo al autor sin datos personales, o crear una plantilla compatible si no existe. **Todavía no comenzar** los 12 intentos del piloto ni generar resultados ficticios. Antes de medir, registrar teclado, zoom/fuente, listener, programa de grabación y FPS. No repetir pruebas ya informadas ni modificar el motor sin defecto reproducible.
 
 ## 4. Protocolo de pruebas que debe preservarse
 
@@ -209,6 +249,29 @@ Cambios documentales pendientes:
 - **Rama y commit de documentación conocidos:** `evaluacion/preparacion-piloto`, `92555d5` (`docs: registrar verificacion de ramas`); estas comprobaciones todavía no tienen commit nuevo confirmado.
 - **Restricciones de privacidad:** no subir bases SQLite de usuario, grabaciones de pantalla de trabajo real, ni datos personales; conservar solo contenidos sintéticos y salidas resumidas.
 - **Siguiente acción precisa:** completar las dos verificaciones restantes en Bloc de notas, recopilar versiones/configuración, revisar incidencia EST-10 y preparar el instrumento del piloto. El artículo `main.tex` permanece sin resultados comparativos definitivos.
+
+### Sesión 2026-11-02 — Confirmaciones de Bloc de notas y foco (actualización del autor)
+
+- **Tareas / IDs:** TCC-004 (comprobaciones funcionales previas completas), TCC-005 (comprobación puntual realizada), TCC-003 (registro de versiones pendiente), TCC-006 y TCC-007 (pendientes).
+- **Evidencia directa:** captura de la terminal con `BLOC DE NOTAS: EXACTO` para `TXT-01`; en turnos posteriores el autor confirma que también realizó inserciones `PY-01` y `JSON-01` en Bloc de notas y que **funcionaron**. No se aportaron salidas de comparación automática de estos dos últimos casos.
+- **Matriz honesta:** VS Code 3/3 `EXACTO` con verificador; Bloc de notas 1/3 `EXACTO` con verificador y 2/3 satisfactorias manualmente según reporte. Por lo tanto 6/6 inserciones funcionales reportadas, pero 4/6 exactitudes verificadas mediante script. HTML adicional con resultado visual satisfactorio.
+- **EST-10:** el autor hizo la prueba y reporta que TypeLess insertó en el documento de Bloc de notas, respetando la ubicación del cursor anterior a entrar en el buscador. **Alcance limitado a esa reproducción**: no inferir que funcionará de igual forma con cualquier menú, cuadro o condición de foco. Conservar la exclusión de diálogos abiertos del protocolo comparativo 0.1.
+- **Código del producto:** sin cambios necesarios por estas comprobaciones; no confundir compatibilidad preliminar con evaluación de mejora de productividad.
+- **Estado académico:** todavía no existen tiempos, pulsaciones, correcciones ni datos de los 12 intentos del piloto. No anunciar ahorro porcentual.
+- **Bitácora/Git:** el último commit documental confirmado por captura es `92555d5` en `evaluacion/preparacion-piloto`; esta actualización aún **no está confirmada como commit**.
+- **Siguiente paso único:** documentar versiones del entorno, y la configuración exacta usada en VS Code. Después revisar la hoja de medición y el sistema de grabación con FPS conocido.
+
+### Sesión 2026-11-02 — Registro de versiones y cierre de TCC-003
+
+- **Tarea / ID:** TCC-003 — Documentar versiones y configuración del entorno experimental.
+- **Entrada recibida:** resultados de comandos `Get-CimInstance Win32_OperatingSystem`, `code --version`, `py -3.12 --version`, `pip show typeless`, `Get-AppxPackage Microsoft.WindowsNotepad` y lectura completa de `settings.json`.
+- **Entorno informado:** Windows 11 Home Single Language 10.0.26200 (build 26200); VS Code 1.144.0; Python 3.12.10; TypeLess 0.3.0 (editable); Bloc de notas 11.2607.14.0. Configuración de VS Code de 17 claves reproducida íntegramente arriba.
+- **Cambios implementados:** documentación exclusivamente; **sin cambios de código fuente ni nuevas pruebas automatizadas** en este paso.
+- **Pruebas previas preservadas:** suite 138/138 OK; VS Code `TXT-01`, `PY-01`, `JSON-01` con comprobación textual `EXACTO`; Bloc de notas `TXT-01` `EXACTO` y `PY-01`/`JSON-01` satisfactorios manualmente; reproducción puntual de foco EST-10 satisfactoria. Estas pruebas no son las mediciones comparativas del piloto.
+- **Rama y último commit conocido:** `evaluacion/preparacion-piloto`, `92555d5`. **Esta actualización del documento todavía no tiene commit confirmado**; registrar el nuevo hash cuando el autor haga push.
+- **Decisión:** marcar TCC-003 completada para registro de versiones/configuración; antes de grabar cada sesión seguir controles del protocolo relativos a distribución de teclado, fuente/zoom, listener, herramienta de grabación y FPS.
+- **Estado de la tarea:** completada en su alcance documental.
+- **Próximo paso preciso:** TCC-006, auditar la planilla vacía de medición y establecer una prueba de medición con FPS conocido sin inventar tiempos ni resultados.
 
 ### Plantilla para próximas sesiones (copiar debajo)
 
