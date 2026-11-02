@@ -14,7 +14,7 @@
 | Almacenamiento | SQLite local; títulos y contenidos protegidos con Windows DPAPI |
 | Versión de referencia | `v0.3.0` (MVP estable; mantener congelado para la evaluación salvo corrección imprescindible) |
 | Situación académica | Prototipo implementado; preparación experimental en curso; evaluación comparativa definitiva pendiente |
-| Etapa actual | **3.5 — Preparación experimental** (rama neutral verificada; limpieza de referencia remota antigua pendiente) |
+| Etapa actual | **3.5 — Preparación experimental** (tres fragmentos canónicos verificados en VS Code, TXT-01 verificado en Bloc de notas; piloto comparativo pendiente) |
 | Última actualización de esta bitácora | **2026-11-02** |
 
 ### Objetivo funcional y límites
@@ -40,7 +40,9 @@ TypeLess permite iniciar voluntariamente una captura, revisar el fragmento, guar
 | `git status` inicial | Rama de auditoría provisional sincronizada con su equivalente remoto; archivos sin seguimiento, sin cambios confirmados en esa inspección. |
 | `git log -1 --oneline` | `5c968ed` — `docs: preparar protocolo e instrumento del piloto` |
 | Suite `python -m unittest discover -s tests -v` | **138 pruebas; todas OK** (`Ran 138 tests in 6.777s`) en Windows y entorno virtual local |
-| Pruebas reales en VS Code con configuración experimental | **Pendiente de repetir/documentar** |
+| Exactitud en VS Code experimental | **TXT-01, PY-01 y JSON-01: EXACTO**, según capturas de los verificadores Python del autor el 02/11/2026 |
+| Exactitud en Bloc de notas | **TXT-01: EXACTO**, según captura del verificador Python del autor el 02/11/2026 |
+| HTML exploratorio en VS Code | **Satisfactorio visualmente**, sin comparación automática |
 | Piloto comparativo | **No realizado todavía** |
 | Evaluación definitiva de productividad | **No realizada todavía** |
 
@@ -57,15 +59,17 @@ TypeLess permite iniciar voluntariamente una captura, revisar el fragmento, guar
 - La advertencia `LF will be replaced by CRLF` al agregar la bitácora **no es un error**; conviene mantener una política consistente de finales de línea en el repositorio.
 - **Verificado posteriormente el 02/11/2026:** `git status -sb` muestra seguimiento de `origin/evaluacion/preparacion-piloto`, con `docs/seguimiento-proyecto.md` modificado localmente y `probarTypeLess.html` sin seguimiento; `git branch -vv` confirma que la rama local apunta a `53cf182` y sigue a su equivalente remoto; se ejecutó `git fetch origin --prune`; la comparación contra la rama remota antigua no mostró commits faltantes en la nueva. Todavía resta confirmar que ninguna PR abierta dependa de la antigua rama y verificar la copia de seguridad externa antes de dar por terminada toda la higiene.
 
+**Actualización 02/11/2026:** se confirmó el commit `92555d5` (`docs: registrar verificacion de ramas`) y su publicación en la rama neutral. GitHub muestra 0 solicitudes de cambios abiertas y 0 cerradas. En esta bitácora aún no hay copia de la salida concluyente de eliminación de la rama remota antigua; el autor informó posteriormente que la comprobación de existencia resultó como se esperaba. Reconfirmar si fuera necesario antes de afirmar la limpieza de todo el historial.
+
 **No ejecutar a ciegas `git add .`, `git clean -fd`, `git reset --hard`, reescritura de historial ni eliminación de ramas remotas.** Conservar trabajos útiles antes de limpiar.
 
 ## 3. Próximo trabajo: tareas en orden
 
 - [ ] **TCC-001 — Higiene de repositorio (parcialmente verificada):** el único archivo sin seguimiento visible es `probarTypeLess.html`; verificar el respaldo externo de la carpeta temporal de validación, decidir destino del HTML y completar, si se requiere, auditoría de autorías/objetos históricos. Las rutas actuales y mensajes de commits revisados no mostraron coincidencias. No reescribir commits publicados.
 - [x] **TCC-002 — Publicación y comprobación de rama neutral:** rama local `evaluacion/preparacion-piloto`, publicada en `origin` y con seguimiento verificado; commit `53cf182` incorpora exclusivamente esta bitácora. La comparación con la rama anterior no mostró commits exclusivos de esta última.
-- [ ] **TCC-002B — Retiro de referencia de rama anterior:** confirmar que la antigua rama remota no contiene commits ausentes en la nueva y que ninguna PR/collaborador depende de ella; solo entonces, si corresponde, borrar la rama remota anterior. Este paso es opcional respecto al funcionamiento del producto y no elimina entradas de sistemas externos ni reescribe historial.
-- [ ] **TCC-003 — Entorno controlado de VS Code:** configurar un *workspace* de prueba con autoindentación, sugerencias, formato automático y extensiones que modifiquen texto desactivadas. Registrar versión y configuración exacta.
-- [ ] **TCC-004 — Exactitud de inserción:** ejecutar `TXT-01`, `PY-01` y `JSON-01` del protocolo en un documento vacío, tanto en Bloc de notas como en VS Code. Comparar caracteres, espacios, saltos de línea e indentación. Registrar fallo y repetición, sin sustituir el intento inicial.
+- [ ] **TCC-002B — Retiro de referencia de rama anterior:** comparación de commits sin diferencias y cero PR abiertas verificados por capturas; todavía falta constatar desde la terminal la eliminación efectiva de la referencia remota antigua. Este paso no elimina entradas de sistemas externos ni reescribe historial.
+- [ ] **TCC-003 — Entorno controlado de VS Code (configuración aplicada; evidencia parcial):** se creó `TypeLess-piloto` fuera del repositorio, con `.vscode/settings.json` para desactivar funciones automáticas y una instancia de VS Code lanzada sin extensiones según informa el autor. Queda registrar versiones del entorno, comprobar el archivo completo de configuración y congelar sus valores para las mediciones.
+- [ ] **TCC-004 — Exactitud de inserción (4 de 6 combinaciones canónicas verificadas):** `TXT-01`, `PY-01` y `JSON-01` confirmados como `EXACTO` en VS Code; `TXT-01` confirmado como `EXACTO` en Bloc de notas; HTML adicional satisfactorio visualmente. Para completar la matriz de dos editores por tres tareas, faltan `PY-01` y `JSON-01` en Bloc de notas. Registrar cualquier fallo y repetición sin sustituir el intento inicial. Los controles existentes son prevalidaciones, no las 12 ejecuciones cronometradas del piloto.
 - [ ] **TCC-005 — EST-10:** reproducir el caso del foco de Bloc de notas con la búsqueda abierta; decidir explícitamente si queda excluido del protocolo y registrar la limitación.
 - [ ] **TCC-006 — Instrumento de medición:** verificar la planilla `TypeLess_registro_evaluacion.xlsx` y el procedimiento observable de fotogramas/FPS, pulsaciones, correcciones y exactitud. No guardar contenido privado.
 - [ ] **TCC-007 — Piloto:** realizar el mínimo de 12 intentos válidos de ejecución de `docs/evaluation-pilot-protocol.md`, más las 3 mediciones de configuración inicial. Clasificar cada intento y justificar exclusiones.
@@ -76,7 +80,7 @@ TypeLess permite iniciar voluntariamente una captura, revisar el fragmento, guar
 
 ### Bloqueo inmediato para la siguiente sesión
 
-**Comprobar si existen PR abiertas asociadas a la rama antigua y resolver TCC-002B**, luego continuar TCC-003 (espacio de trabajo experimental de VS Code) sin modificar el motor de captura/inserción mientras no aparezca un defecto reproducible que invalide el piloto. El primer cambio de producto, si llega a ser necesario, deberá acompañarse de una prueba de regresión.
+**Continuar TCC-004:** verificar `PY-01` y `JSON-01` en Bloc de notas, usando archivos nuevos y comparación automática de texto. Después completar TCC-003 registrando versiones de Windows, VS Code y Bloc de notas, así como la configuración exacta del editor. Antes del piloto, revisar TCC-005 (EST-10) y TCC-006 (instrumento/FPS). No modificar el motor de inserción sin un defecto reproducible.
 
 ## 4. Protocolo de pruebas que debe preservarse
 
@@ -164,6 +168,47 @@ Cambios documentales pendientes:
 - **Precaución:** no se pudo comprobar desde la copia recibida si existe una solicitud de cambios abierta que dependa de la antigua rama. No eliminarla hasta comprobarlo en GitHub. Tampoco se ha confirmado aquí la existencia del respaldo externo de la carpeta temporal.
 - **Estado:** TCC-002 completada; TCC-002B pendiente. Las pruebas funcionales siguen en 138/138 según la ejecución del autor; no se han vuelto a ejecutar tras estos cambios exclusivamente documentales.
 - **Próximo paso preciso:** revisar las solicitudes de cambios abiertas en GitHub; si ninguna usa la rama anterior, eliminar esa referencia remota, actualizar esta bitácora y confirmar únicamente la documentación. Después iniciar TCC-003.
+
+### Sesión 2026-11-02 — Publicación de bitácora actualizada y comienzo de preparación de VS Code
+
+- **Tareas / IDs:** TCC-002 (publicación documental completada), TCC-002B (comprobación remota pendiente), TCC-003 (instrucciones preparadas; ejecución por el autor aún pendiente).
+- **Evidencia:** captura de `git diff --cached --name-only`, `git commit -m "docs: registrar verificacion de ramas"` y `git push` exitosos; nueva punta de rama `92555d5`, con un solo archivo confirmado (`docs/seguimiento-proyecto.md`), 30 inserciones y 5 eliminaciones.
+- **GitHub:** captura del listado de pull requests con **0 abiertas y 0 cerradas**. Esto resuelve la consulta visible de dependencias por PR, pero no verifica otras posibles dependencias de colaboradores.
+- **Límite:** se ve el comando `git branch -a`, pero su salida no está visible en la captura; no declarar borrada la rama remota antigua hasta comprobarlo con `git ls-remote --heads origin`.
+- **Estado de pruebas:** continúan las 138 pruebas previas aprobadas; después del último control solo hubo cambios de documentación.
+- **Decisión experimental:** preparar el espacio de VS Code **fuera del repositorio**, con `.vscode/settings.json`, extensiones desactivadas y entorno documentado; no registrar observaciones como datos formales del piloto antes de validar TCC-003/TCC-004.
+- **Próximo paso preciso:** comprobar la ausencia de la antigua referencia remota, crear el espacio `TypeLess-piloto` fuera de `TCC`, guardar configuración de VS Code y verificarla visualmente. Registrar versión de VS Code y resultados antes de iniciar TCC-004.
+
+### Sesión 2026-11-02 — Comprobación manual de HTML en VS Code (sin medición formal)
+
+- **Tareas / IDs:** TCC-003 en progreso y TCC-004 iniciado como prueba auxiliar.
+- **Evidencia aportada:** captura de `TypeLess-piloto` en una ventana experimental de VS Code; se ve `.vscode/settings.json`, un archivo `prueba-typeless.html` con estructura HTML y la biblioteca de TypeLess con cuatro fragmentos guardados. El autor informa que el HTML se insertó utilizando TypeLess y conservó la indentación del contenido almacenado.
+- **Resultado permitido:** inserción HTML **visualmente satisfactoria** bajo la configuración experimental descrita. No se comprobó una comparación automática del archivo con el fragmento cifrado almacenado; la captura por sí sola no acredita igualdad de bytes ni de todos los caracteres invisibles.
+- **No mezclar con el piloto:** el HTML es un caso exploratorio adicional y no forma parte de los tres fragmentos canónicos `TXT-01`, `PY-01` y `JSON-01` del protocolo 0.1. No representa un intento formal, medición de productividad ni cambio de software.
+- **Cambios de producto:** ninguno. **Archivos del repositorio modificados por esta prueba:** ninguno confirmado. **Pruebas unitarias:** permanecen en 138/138 de la ejecución previa; no se reportó una nueva ejecución.
+- **Pendientes:** registrar versión de VS Code, inspeccionar la configuración guardada; comprobar el resultado por comparación de caracteres con un fragmento canónico; repetir los tres casos en VS Code y Bloc de notas; registrar cualquier fallo.
+- **Próxima acción precisa:** guardar e insertar `PY-01` en un archivo Python vacío de `TypeLess-piloto`, después comparar su contenido con las tres líneas canónicas mediante un script local de Python. Sin línea final añadida.
+
+### Sesión 2026-11-02 — Verificaciones de exactitud en VS Code y Bloc de notas
+
+- **Tareas / IDs:** TCC-003 (entorno configurado, documentación de versiones pendiente), TCC-004 (4 de 6 combinaciones canónicas verificadas).
+- **Lugar de ejecución:** carpeta experimental `TypeLess-piloto` independiente del repositorio; archivos nuevos por prueba; extensiones desactivadas según información del autor. Los cambios de configuración de VS Code fueron realizados para reducir autoindentación, sugerencias y formateo, pero no se ha archivado aún el contenido completo de `settings.json` junto con las versiones de las aplicaciones.
+- **Mecanismo:** el autor informa haber guardado los fragmentos sintéticos en TypeLess y haberlos insertado mediante la propia aplicación. Los resultados siguientes se obtuvieron ejecutando verificadores de texto con Python 3.12, capturados en terminal:
+
+| Editor | Fragmento | Salida observada | Alcance de la comparación |
+| --- | --- | --- | --- |
+| VS Code | `PY-01` | `PY-01: EXACTO` | `read_text(utf-8)` y normalización CRLF a LF; compara espacios, indentación y contenido, sin eliminar líneas extra. |
+| VS Code | `JSON-01` | `JSON-01: EXACTO` | `read_text(utf-8)` y normalización CRLF a LF; compara estructura, espacios, indentación y contenido. |
+| VS Code | `TXT-01` | `TXT-01: EXACTO` | `read_text(utf-8)` con traducción universal de saltos de línea de Python; compara caracteres y líneas resultantes, no los bytes originales. |
+| Bloc de notas | `TXT-01` | `BLOC DE NOTAS: EXACTO` | `read_text(utf-8-sig)`, normalización CRLF a LF; compara contenido y espacios después de esas normalizaciones. |
+| VS Code | HTML adicional | Coincidencia visual satisfactoria (informada por el autor y observada en captura). | Sin comparación automática; no es un fragmento canónico del protocolo. |
+
+- **Interpretación:** los cuatro verificadores textuales reportaron igualdad con los resultados esperados **bajo sus reglas de lectura y normalización**. No demuestra igualdad de bytes, ni productividad, ni rendimiento fuera del entorno configurado.
+- **Pendiente de TCC-004:** `PY-01` y `JSON-01` en Bloc de notas, para cubrir las seis combinaciones tarea × editor del protocolo. No llamar “piloto completado” a estas comprobaciones, porque no incluyen método Manual, contrabalanceo ni tiempos/FPS.
+- **Pruebas unitarias:** última ejecución comunicada: 138/138 OK; no se han ejecutado nuevamente tras las verificaciones experimentales.
+- **Rama y commit de documentación conocidos:** `evaluacion/preparacion-piloto`, `92555d5` (`docs: registrar verificacion de ramas`); estas comprobaciones todavía no tienen commit nuevo confirmado.
+- **Restricciones de privacidad:** no subir bases SQLite de usuario, grabaciones de pantalla de trabajo real, ni datos personales; conservar solo contenidos sintéticos y salidas resumidas.
+- **Siguiente acción precisa:** completar las dos verificaciones restantes en Bloc de notas, recopilar versiones/configuración, revisar incidencia EST-10 y preparar el instrumento del piloto. El artículo `main.tex` permanece sin resultados comparativos definitivos.
 
 ### Plantilla para próximas sesiones (copiar debajo)
 
