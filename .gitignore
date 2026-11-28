@@ -33,3 +33,9 @@ data/
 .DS_Store
 Thumbs.db
 
+
+# Evidencias audiovisuales del experimento (conservadas localmente)
+/docs/Evidencias
+/Evaluacion-TypeLess/Manual
+/Evaluacion-TypeLess/TypeLess
+Evaluacion-TypeLess.rar

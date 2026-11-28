@@ -20,14 +20,17 @@ class ShortcutTests(unittest.TestCase):
         for value in (" ctrl + shift + k ", "K+Shift+Control", "Mayús+Control+k"):
             with self.subTest(value=value):
                 self.assertEqual("Ctrl+Shift+K", str(Shortcut.parse(value)))
+        self.assertEqual("Ctrl+Alt+Shift+1", str(Shortcut.parse("1+mayús+alt+control")))
 
     def test_accepts_supported_letters_digits_and_function_keys(self) -> None:
         for key in ("A", "Z", "0", "9", "F1", "F8", "F11"):
             self.assertEqual(key, Shortcut.parse(f"Ctrl+Shift+{key}").key)
+            self.assertEqual(Shortcut(key, alt=True), Shortcut.parse(f"Ctrl+Alt+Shift+{key}"))
 
     def test_rejects_reserved_unsupported_and_ambiguous_combinations(self) -> None:
         for value in ("", "F8", "F12", "Ctrl+Shift+F12", "Alt+F4", "Win+L", "Ctrl+Alt+Delete",
                       "Ctrl+Alt+T", "Ctrl+Shift+Esc", "Ctrl+Shift+Tab", "Ctrl+Shift+ñ",
+                      "Ctrl+AltGr+Shift+K",
                       "Ctrl+Ctrl+Shift+K", "Ctrl+Shift+K+L", "Ctrl+Shift+", "Ctrl+Shift+F01", None):
             with self.subTest(value=value), self.assertRaises(ShortcutValidationError):
                 Shortcut.parse(value)
@@ -88,15 +91,15 @@ class ShortcutStorageTests(unittest.TestCase):
 
     def test_assignment_survives_repository_and_process_restart(self) -> None:
         saved = self.library.save("Ejemplo", "contenido sintético")
-        self.library.assign_shortcut(saved.summary.identifier, "ctrl+shift+k")
+        self.library.assign_shortcut(saved.summary.identifier, "ctrl+alt+shift+k")
         reopened = FragmentLibrary(SqliteFragmentRepository(self.path, WindowsDataProtector()))
-        self.assertEqual(Shortcut("K"), reopened.get(saved.summary.identifier).summary.shortcut)
+        self.assertEqual(Shortcut("K", alt=True), reopened.get(saved.summary.identifier).summary.shortcut)
         child_code = (
             "import sys; from pathlib import Path; "
             "from typeless.adapters.sqlite_fragments import SqliteFragmentRepository; "
             "from typeless.adapters.windows_dpapi import WindowsDataProtector; "
             "r = SqliteFragmentRepository(Path(sys.argv[1]), WindowsDataProtector()); "
-            "assert str(r.get(sys.argv[2]).summary.shortcut) == 'Ctrl+Shift+K'"
+            "assert str(r.get(sys.argv[2]).summary.shortcut) == 'Ctrl+Alt+Shift+K'"
         )
         result = subprocess.run([sys.executable, "-c", child_code, str(self.path), saved.summary.identifier],
                                 capture_output=True, timeout=15)
@@ -116,8 +119,8 @@ class ShortcutStorageTests(unittest.TestCase):
         saved = self.library.save("Original", "texto\n\t<>")
         identifier = saved.summary.identifier
         self.library.assign_shortcut(identifier, "Ctrl+Shift+K")
-        self.library.assign_shortcut(identifier, "Ctrl+Shift+F6")
-        self.assertEqual(Shortcut("F6"), self.library.get(identifier).summary.shortcut)
+        self.library.assign_shortcut(identifier, "Ctrl+Alt+Shift+F6")
+        self.assertEqual(Shortcut("F6", alt=True), self.library.get(identifier).summary.shortcut)
         self.library.assign_shortcut(identifier, None)
         restored = self.library.get(identifier)
         self.assertIsNone(restored.summary.shortcut)

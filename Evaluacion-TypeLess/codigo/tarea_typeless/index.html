@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <title>Gestion de Tareas</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="contenedor">
+        <h1>Gestion de tareas</h1>
+        <!-- HTML_FORM en TypeLess -->
+        <form id="formulario">
+            <label class="campo" for="nombre">Nombre
+                <input id="nombre" type="text" required>
+            </label>
+            <label class="campo" for="valor">Prioridad
+                <input id="valor" type="number" min="1" step="1" max="5" required>
+            </label>
+            <div class="acciones">
+                <button type="submit">Guardar</button>
+                <button type="button" id="cancelar" hidden>Cancelar edicion</button>
+            </div>
+        </form>
+        <!-- FIN HTML_FORM en TypeLess -->
+        <p id="mensaje" class="mensaje" role="status"></p>
+        <!-- HTML_TABLE en TypeLess -->
+        <table class="tabla">
+            <thead><tr><th>Nombre</th><th>Prioridad</th><th>Acciones</th></tr></thead>
+            <tbody id="filas"></tbody>
+        </table>
+        <!-- FIN HTML_TABLE en TypeLess -->
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>

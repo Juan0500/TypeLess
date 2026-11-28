@@ -29,6 +29,7 @@ from typeless.application import ApplicationSnapshot, TypeLessApplication
 from typeless.domain.fragments import FragmentNotFoundError, FragmentValidationError
 from typeless.ui.fragment_dialog import FragmentDialog
 from typeless.ui.shortcut_dialog import ShortcutDialog
+from typeless.ui.theme import SystemTheme, semantic_label_style
 from typeless.domain import (
     CaptureMode,
     EmptyCaptureError,
@@ -55,7 +56,10 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("TypeLess")
         self.setMinimumSize(760, 700)
         self.resize(860, 800)
+        self._theme = SystemTheme(self)
         self._build_interface()
+        self._theme.changed.connect(self._apply_theme_styles)
+        self._apply_theme_styles()
         self._configure_tray()
 
         self._bridge.received.connect(self._apply_snapshot)
@@ -70,9 +74,15 @@ class MainWindow(QMainWindow):
 
         title = QLabel("TypeLess")
         title.setObjectName("titleLabel")
-        title.setStyleSheet("font-size: 26px; font-weight: 700;")
+        title_font = title.font()
+        title_font.setPixelSize(26)
+        title_font.setWeight(QFont.Weight.Bold)
+        title.setFont(title_font)
         subtitle = QLabel("Captura voluntaria y reutilización local de fragmentos")
-        subtitle.setStyleSheet("font-size: 13px;")
+        subtitle.setObjectName("subtitleLabel")
+        subtitle_font = subtitle.font()
+        subtitle_font.setPixelSize(13)
+        subtitle.setFont(subtitle_font)
         root.addWidget(title)
         root.addWidget(subtitle)
 
@@ -100,7 +110,9 @@ class MainWindow(QMainWindow):
         root.setSpacing(12)
 
         mode_title = QLabel("Modo para la próxima captura")
-        mode_title.setStyleSheet("font-weight: 600;")
+        mode_title_font = mode_title.font()
+        mode_title_font.setWeight(QFont.Weight.DemiBold)
+        mode_title.setFont(mode_title_font)
         root.addWidget(mode_title)
 
         mode_layout = QHBoxLayout()
@@ -114,15 +126,11 @@ class MainWindow(QMainWindow):
         mode_layout.addStretch()
         root.addLayout(mode_layout)
 
-        stage_notice = QLabel("Flujo Seguro comprueba patrones sensibles antes de guardar. "
-                              "Control Total omite esa comprobación solo para una captura.")
-        stage_notice.setObjectName("stageNoticeLabel")
-        stage_notice.setWordWrap(True)
-        stage_notice.setStyleSheet(
-            "background: #eff6ff; color: #1e3a8a; padding: 8px; "
-            "border: 1px solid #bfdbfe; border-radius: 4px;"
-        )
-        root.addWidget(stage_notice)
+        self._stage_notice = QLabel("Flujo Seguro comprueba patrones sensibles antes de guardar. "
+                                    "Control Total omite esa comprobación solo para una captura.")
+        self._stage_notice.setObjectName("stageNoticeLabel")
+        self._stage_notice.setWordWrap(True)
+        root.addWidget(self._stage_notice)
 
         controls = QHBoxLayout()
         self._start_button = QPushButton("Iniciar captura")
@@ -137,7 +145,9 @@ class MainWindow(QMainWindow):
         root.addLayout(controls)
 
         review_title = QLabel("Fragmento capturado")
-        review_title.setStyleSheet("font-weight: 600;")
+        review_title_font = review_title.font()
+        review_title_font.setWeight(QFont.Weight.DemiBold)
+        review_title.setFont(review_title_font)
         root.addWidget(review_title)
 
         self._title_editor = QLineEdit()
@@ -183,16 +193,11 @@ class MainWindow(QMainWindow):
         self._notice_label = QLabel()
         self._notice_label.setObjectName("noticeLabel")
         self._notice_label.setWordWrap(True)
-        self._notice_label.setStyleSheet("background: #eff6ff; color: #1e3a8a; padding: 8px;")
         main_layout.addWidget(self._notice_label)
 
         self._error_label = QLabel()
         self._error_label.setObjectName("errorLabel")
         self._error_label.setWordWrap(True)
-        self._error_label.setStyleSheet(
-            "background: #fee2e2; color: #991b1b; padding: 8px; "
-            "border: 1px solid #fecaca; border-radius: 4px;"
-        )
         self._error_label.hide()
         main_layout.addWidget(self._error_label)
 
@@ -395,11 +400,8 @@ class MainWindow(QMainWindow):
 
         total_active = snapshot.review_mode is CaptureMode.TOTAL_CONTROL
         self._mode_label.setText("Control Total" if total_active else "Flujo Seguro")
-        self._mode_label.setStyleSheet(
-            "background: #fef3c7; color: #92400e; padding: 6px; border-radius: 4px;"
-            if total_active
-            else "background: #dcfce7; color: #166534; padding: 6px; border-radius: 4px;"
-        )
+        mode_tone = self._theme.colors.total_mode if total_active else self._theme.colors.safe_mode
+        self._mode_label.setStyleSheet(semantic_label_style(mode_tone))
 
         if capturing:
             self._review_editor.setPlainText(snapshot.current_text)
@@ -472,33 +474,47 @@ class MainWindow(QMainWindow):
         self._last_state = state
 
     def _state_presentation(self, state: SessionState) -> tuple[str, str]:
+        colors = self._theme.colors
         presentations = {
             SessionState.IDLE: (
                 "Inactivo",
-                "background: #e5e7eb; color: #111827; padding: 6px; border-radius: 4px;",
+                semantic_label_style(colors.idle),
             ),
             SessionState.CAPTURING_SAFE: (
                 "Capturando",
-                "background: #dbeafe; color: #1e40af; padding: 6px; border-radius: 4px;",
+                semantic_label_style(colors.capture_safe),
             ),
             SessionState.CAPTURING_TOTAL: (
                 "Capturando",
-                "background: #ffedd5; color: #9a3412; padding: 6px; border-radius: 4px;",
+                semantic_label_style(colors.capture_total),
             ),
             SessionState.REVIEWING: (
                 "Revisando",
-                "background: #ede9fe; color: #5b21b6; padding: 6px; border-radius: 4px;",
+                semantic_label_style(colors.reviewing),
             ),
             SessionState.INJECTING: (
                 "Insertando",
-                "background: #cffafe; color: #155e75; padding: 6px; border-radius: 4px;",
+                semantic_label_style(colors.injecting),
             ),
             SessionState.ERROR: (
                 "Error",
-                "background: #fee2e2; color: #991b1b; padding: 6px; border-radius: 4px;",
+                semantic_label_style(colors.error),
             ),
         }
         return presentations[state]
+
+    def _apply_theme_styles(self) -> None:
+        colors = self._theme.colors
+        self._stage_notice.setStyleSheet(semantic_label_style(colors.info, padding=8))
+        self._notice_label.setStyleSheet(semantic_label_style(colors.info, padding=8))
+        self._error_label.setStyleSheet(semantic_label_style(colors.error, padding=8))
+        state = self._last_state or SessionState.IDLE
+        self._state_label.setStyleSheet(self._state_presentation(state)[1])
+        mode_tone = (
+            colors.total_mode if self._mode_label.text() == "Control Total" else colors.safe_mode
+        )
+        self._mode_label.setStyleSheet(semantic_label_style(mode_tone))
+        self.update()
 
     def _tray_activated(self, reason: QSystemTrayIcon.ActivationReason) -> None:
         if reason is QSystemTrayIcon.ActivationReason.Trigger:

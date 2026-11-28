@@ -1,8 +1,10 @@
 # Protocolo de piloto para la evaluación de TypeLess
 
-Versión del protocolo: 0.1. Fecha: 31 de octubre de 2026.
+Versión del protocolo: 0.2.1 (adaptación web y decisión de alcance previa al piloto). Fecha: 2 de noviembre de 2026.
 
-Artefacto evaluado: TypeLess `v0.3.0`, commit `763b72e`.
+Cambio respecto de 0.1: los tres fragmentos para el piloto de productividad son ahora WEB-01/02/03 (HTML, CSS y JavaScript). TXT-01/PY-01/JSON-01 se conservan como evidencia funcional preliminar, fuera de esta medición. Esta versión debe revisarse y congelarse antes de la primera observación. No hay resultados de productividad todavía.
+
+Artefacto evaluado: TypeLess `v0.3.0`. La referencia funcional original del MVP es el commit `763b72e`; el commit exacto de la rama experimental se registrará antes de la recolección, y deberá mantenerse fijo durante todos los intentos.
 
 ## Propósito y alcance
 
@@ -12,10 +14,12 @@ corregir instrucciones, controles y criterios; no se incorporan a los resultados
 finales.
 
 La pregunta principal de la evaluación posterior será si la reutilización de un
-fragmento con TypeLess reduce tiempo, pulsaciones y correcciones frente a su
-escritura manual, sin reducir la exactitud del resultado visible.
+fragmento **web sintético** con TypeLess reduce tiempo, pulsaciones y correcciones
+frente a su **escritura manual sin asistencia del editor**, sin reducir la exactitud
+del resultado visible. Esto NO prueba una ventaja frente a snippets nativos,
+IntelliSense, Emmet o un entorno de desarrollo con ayudas activas.
 
-El piloto no evalúa selección con mouse, pegado, autocompletado, diálogos
+El piloto no evalúa selección con mouse, pegado, autocompletado, snippets nativos, Emmet, diálogos
 abiertos, sincronización, portabilidad ni administración de patrones sensibles.
 El modo Control Total se mantiene activo como control de seguridad, pero no es
 una condición de productividad.
@@ -40,40 +44,60 @@ La cantidad de participantes y repeticiones de la evaluación definitiva se fija
 después del piloto y de la revisión con los orientadores. No debe inferirse del
 mínimo operativo de 12 intentos.
 
-## Fragmentos sintéticos
+## Fragmentos sintéticos de desarrollo web (versión 0.2)
 
-Los saltos de línea forman parte del resultado esperado. No se agrega una línea
-vacía al final.
+Los tres archivos canónicos se proporcionan también por separado en UTF-8 y
+**sin carácter de salto de línea al final del archivo**. La comparación de
+exactitud se realiza contra esos archivos; no se comparan solo las capturas
+visuales. Se mantienen los saltos de línea internos y todos los espacios.
+En los tres casos se comienza en un documento vacío, con cursor en (1,1).
 
-### TXT-01
+### WEB-01 — HTML (`.html`)
 
-```text
-Estado: listo
-Origen: TypeLess
-Resultado: correcto
+```html
+<section class="aviso">
+  <h2>Estado del proyecto</h2>
+  <p data-estado="listo">TypeLess activo</p>
+</section>
 ```
 
-### PY-01
+### WEB-02 — CSS (`.css`)
 
-```python
-def saludo(nombre):
-    mensaje = f"Hola, {nombre}"
-    return mensaje
-```
-
-### JSON-01
-
-```json
-{
-  "proyecto": "TypeLess",
-  "version": "0.3.0",
-  "activo": true
+```css
+.aviso {
+  padding: 12px;
+  border: 1px solid #245a81;
+  background-color: #f4f8fb;
 }
 ```
 
-Antes de medir se crean los tres fragmentos en TypeLess y se les asignan atajos
-sin conflicto. Los atajos elegidos se anotan en las notas de sesión, nunca junto
-con contenido privado.
+### WEB-03 — JavaScript (`.js`)
+
+```javascript
+function mostrarEstado(nombre) {
+  const mensaje = `Hola, ${nombre}`;
+  return mensaje;
+}
+```
+
+**En VS Code** se utilizan archivos nuevos `intento-web01.html`,
+`intento-web02.css` y `intento-web03.js`, según corresponda.
+**En Bloc de notas** se crean documentos vacíos y se guardan con extensión
+`.html`, `.css` o `.js` y codificación UTF-8, pero sin ejecución de código.
+No se usan Emmet, IntelliSense, snippets nativos, pegado ni completado
+automático en ningún intento del método Manual. Para evitar diferencias de
+tabulaciones, la indentación manual debe producirse con espacios físicos,
+no con la tecla Tab.
+
+Antes de medir se crean los tres fragmentos mediante el flujo previsto de
+TypeLess y se asignan atajos globales sin conflicto. El costo de configuración
+inicial se mide y registra **por separado**, una vez por fragmento. No se deben
+reutilizar fragmentos ya configurados de una sesión anterior para medir ese
+costo como si fuese nuevo. Se guardan solo fragmentos sintéticos.
+
+La referencia de texto exacta debe ser igualmente accesible para quienes
+escriban manualmente, con un método constante que no introduzca acciones
+dentro de la ventana medida. No debe utilizarse copiar y pegar.
 
 ## Entorno controlado
 
@@ -84,10 +108,27 @@ VS Code y software de grabación. Además:
 2. se usa un documento nuevo y vacío para cada intento;
 3. se fija la misma distribución de teclado durante toda la sesión;
 4. en VS Code se desactivan autoindentación, autocompletado, sugerencias y formato
-   automático;
+   automático (incluidos snippets/Emmet sugeridos, aceptación por caracteres y
+   hints de parámetros);
 5. se desactivan extensiones de VS Code que modifiquen el texto o las teclas;
 6. se usa una fuente y zoom constantes;
 7. se confirma que TypeLess está iniciado y que el listener se encuentra activo.
+
+Se añaden en el espacio aislado, además de las claves registradas previamente:
+
+```json
+{
+  "editor.snippetSuggestions": "none",
+  "editor.acceptSuggestionOnCommitCharacter": false,
+  "editor.parameterHints.enabled": false,
+  "emmet.showExpandedAbbreviation": "never",
+  "emmet.triggerExpansionOnTab": false
+}
+```
+
+Las opciones se integran al JSON existente; no se reemplaza todo el archivo
+por este objeto. Estas opciones no impiden invocar algunos comandos de
+expansión manualmente: se prohíbe hacerlo durante el intento.
 
 La configuración exacta de VS Code se documenta con sus valores, no solo con la
 frase “desactivado”. Si la inserción sigue alterándose en ese entorno, el piloto
@@ -96,6 +137,12 @@ se detiene y el caso se registra como defecto del producto.
 ## Medición visible
 
 La fuente temporal es una grabación local con frecuencia de fotogramas conocida.
+En la calibración preliminar se obtuvo un MP4 de Recortes de Windows a 30 FPS;
+esto NO valida automáticamente los FPS, la visibilidad del inicio ni el conteo
+de teclas de cada video experimental. Antes de medir se debe validar la señal
+observable de inicio, la estabilidad de fotogramas y el conteo de teclas
+(incluidos los modificadores) en al menos una prueba técnica. Si no se pueden
+verificar, no se comienza la serie de 12 intentos.
 La grabación solo contiene los fragmentos sintéticos y se elimina cuando los
 datos han sido revisados, salvo que los orientadores soliciten conservarla como
 evidencia anonimizada.
@@ -120,8 +167,8 @@ usa la telemetría interna de TypeLess como sustituto del cambio visible.
 2. Iniciar la grabación y verificar la frecuencia de fotogramas.
 3. Ejecutar una práctica con un texto distinto de los tres fragmentos; no se
    registra como dato.
-4. Medir la configuración inicial de cada fragmento: creación, guardado y
-   asignación del atajo. Registrar una fila TypeLess por tarea con
+4. Medir la configuración inicial de cada fragmento WEB-01/02/03: creación,
+   guardado y asignación del atajo. Registrar una fila TypeLess por tarea con
    `Tipo_registro = Configuración inicial`.
 5. Ejecutar los 12 intentos según el orden contrabalanceado. En cada intento:
    abrir un documento vacío, colocar el foco en la primera posición, producir el
@@ -190,7 +237,8 @@ fragmentos, la configuración y el orden antes de recolectar datos definitivos.
 
 ## Instrumento
 
-La planilla local `TypeLess_registro_evaluacion.xlsx` contiene:
+La planilla local `TypeLess_registro_evaluacion_web.xlsx` (copia derivada de la
+plantilla anterior, que debe conservarse como respaldo) contiene:
 
 - `Resumen`: selector de fase, controles previos e indicadores calculados sobre
   filas válidas de ejecución;
@@ -199,3 +247,16 @@ La planilla local `TypeLess_registro_evaluacion.xlsx` contiene:
 
 El archivo binario se mantiene fuera de Git conforme a `.gitignore`; las fuentes
 textuales y decisiones del protocolo sí se versionan.
+
+## Control de cambios 0.2 y límites
+
+- La prueba preliminar satisfactoria de HTML/Python/JSON/TXT realizada el
+  02/11/2026 es evidencia funcional, no tiempo de productividad de este piloto.
+- Por decisión del autor para priorizar el cierre académico, se omiten las comprobaciones aisladas adicionales de preinserción de WEB-02 y WEB-03. Existen verificaciones funcionales previas con otros fragmentos y WEB-01 obtuvo resultado exacto en VS Code. **No se clasifican WEB-02/03 como formalmente verificados** antes del piloto. La exactitud de cada intento medido debe comprobarse y registrarse; una falla se reporta y no se descarta por conveniencia.
+- La evaluación definitiva requiere aprobación del diseño por los orientadores
+  y criterios de participantes/repeticiones propios, no solo 12 filas.
+- Una comparación con snippets nativos de VS Code o Emmet sería un experimento
+  secundario con otro método, protocolo, control y análisis; no se mezcla
+  retrospectivamente con los 12 intentos de esta versión.
+- El artículo `main.tex` deberá reflejar los IDs y el alcance de este diseño
+  al redactar la sección metodológica. No modificar resultados sin datos reales.

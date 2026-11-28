@@ -14,7 +14,13 @@ from typeless.domain.shortcuts import (
 
 
 _HOTKEY_ID = 0x5459
+_MOD_ALT = 0x0001
+_MOD_CONTROL = 0x0002
+_MOD_SHIFT = 0x0004
 _MOD_NOREPEAT = 0x4000
+_VK_MENU = 0x12
+_VK_CONTROL = 0x11
+_VK_SHIFT = 0x10
 _VK_F8 = 0x77
 _WM_HOTKEY = 0x0312
 
@@ -22,6 +28,16 @@ _WM_HOTKEY = 0x0312
 def shortcut_virtual_key(binding: ShortcutBinding) -> int:
     key = binding.shortcut.key
     return 0x70 + int(key[1:]) - 1 if key.startswith("F") and len(key) > 1 else ord(key)
+
+
+def shortcut_modifiers(binding: ShortcutBinding) -> int:
+    modifiers = _MOD_NOREPEAT | _MOD_CONTROL | _MOD_SHIFT
+    return modifiers | _MOD_ALT if binding.shortcut.alt else modifiers
+
+
+def shortcut_release_keys(binding: ShortcutBinding, virtual_key: int) -> tuple[int, ...]:
+    keys = (virtual_key, _VK_CONTROL, _VK_SHIFT)
+    return (*keys, _VK_MENU) if binding.shortcut.alt else keys
 
 
 class HotkeyApi(Protocol):
@@ -188,8 +204,8 @@ class WindowsGlobalHotkey:
             for offset, binding in enumerate(bindings, start=1):
                 virtual_key = shortcut_virtual_key(binding)
                 registrations[_HOTKEY_ID + offset] = (
-                    str(binding.shortcut), _MOD_NOREPEAT | 0x0002 | 0x0004,
-                    virtual_key, (virtual_key, 0x11, 0x10), binding,
+                    str(binding.shortcut), shortcut_modifiers(binding),
+                    virtual_key, shortcut_release_keys(binding, virtual_key), binding,
                 )
             for identifier, (combination, modifiers, key, _, _) in registrations.items():
                 if self._stop_requested.is_set():

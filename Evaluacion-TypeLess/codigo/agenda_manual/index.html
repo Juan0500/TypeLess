@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <title>Agenda de clientes</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="contenedor">
+        <h1>Agenda de clientes</h1>
+        <form id="formulario">
+            <label class="campo" for="nombre">Nombre   
+                <input id="nombre" type="text" required>
+            </label>
+            <label class="campo" for="valor">Correo electronico
+                <input id="valor" type="email" autocomplete="off" required>
+            </label>
+            <div class="acciones">
+                <button type="submit">Guardar</button>
+                <button type="button" id="cancelar" hidden>Cancelar edicion</button>
+            </div>
+        </form>
+        <p id="mensaje" class="mensaje" role="status"></p>
+        <table class="tabla">
+            <thead><tr><th>Nombre</th><th>Correo electronico</th><th>Acciones</th></tr></thead>
+            <tbody id="filas"></tbody>
+        </table>
+    </main>
+    <script src="app.js"></script>
+</body>
+</html>

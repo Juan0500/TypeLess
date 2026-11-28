@@ -153,6 +153,28 @@ class ShortcutApplicationTests(unittest.TestCase):
             self.application.request_injection(binding)
         self.assertEqual([], self.injector.injected)
 
+    def test_recording_releases_registry_blocks_injection_and_restores_it(self) -> None:
+        self.assign()
+        binding = self.hotkey._bindings[0]
+        self.assertTrue(self.application.begin_shortcut_recording())
+        self.assertEqual({}, self.api.registrations)
+        self.application.request_injection(binding)
+        self.assertEqual([], self.injector.injected)
+        self.assertTrue(self.application.finish_shortcut_recording())
+        self.assertEqual({0x77, ord("K")}, {key for _, key in self.api.registrations.values()})
+
+    def test_recording_restore_error_is_recoverable_without_losing_binding(self) -> None:
+        self.assign()
+        self.assertTrue(self.application.begin_shortcut_recording())
+        self.api.blocked_keys.add(ord("K"))
+        self.assertFalse(self.application.finish_shortcut_recording())
+        self.assertEqual(SessionState.ERROR, self.application.snapshot.state)
+        self.assertEqual(Shortcut("K"), self.library.get(self.first.summary.identifier).summary.shortcut)
+        self.api.blocked_keys.clear()
+        self.application.reset_error()
+        self.assertEqual(SessionState.IDLE, self.application.snapshot.state)
+        self.assertEqual({0x77, ord("K")}, {key for _, key in self.api.registrations.values()})
+
     def test_shutdown_during_reconfiguration_does_not_commit_or_leave_reservations(self) -> None:
         self.assign()
         entered, release, closing = Event(), Event(), Event()

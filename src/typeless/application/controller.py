@@ -88,6 +88,7 @@ class TypeLessApplication:
         self._injection_suspensions = 0
         self._hotkey_generation = 0
         self._shortcut_update_in_progress = False
+        self._shortcut_recording = False
 
     @property
     def shortcut(self) -> str:
@@ -119,10 +120,57 @@ class TypeLessApplication:
             with self._lock:
                 self._injection_suspensions -= 1
 
+    def begin_shortcut_recording(self) -> bool:
+        """Libera los atajos nativos mientras el editor recibe la combinación."""
+        with self._service_start_lock:
+            with self._lock:
+                if self._shortcut_recording:
+                    return True
+                self._require_library_idle()
+                self._shortcut_recording = True
+                self._hotkey_generation += 1
+                should_stop = self._services_requested
+            if not should_stop:
+                return True
+            try:
+                self._hotkey.stop()
+            except Exception:
+                with self._lock:
+                    self._shortcut_recording = False
+                self._set_error("No fue posible pausar los atajos para registrar la combinación.")
+                return False
+        return True
+
+    def finish_shortcut_recording(self) -> bool:
+        """Restaura el registro global actual después de editar o cancelar."""
+        with self._service_start_lock:
+            with self._lock:
+                if not self._shortcut_recording:
+                    return not self._closing and self._session.state is SessionState.IDLE
+                self._shortcut_recording = False
+                if self._closing:
+                    return True
+                should_restart = self._services_requested and self._session.state is SessionState.IDLE
+                bindings = self._bindings_for(self._fragments)
+            if not should_restart:
+                return True
+            try:
+                self._restart_hotkeys(bindings)
+            except HotkeyRegistrationError as error:
+                self._set_error(str(error))
+                return False
+            except Exception:
+                self._set_error("No fue posible restaurar los atajos después de registrar la combinación.")
+                return False
+        return True
+
     def start_services(self) -> None:
         with self._service_start_lock, self.suspend_injection():
             with self._lock:
-                if self._closing or self._session.state is not SessionState.IDLE:
+                if (
+                    self._closing or self._session.state is not SessionState.IDLE
+                    or self._shortcut_recording
+                ):
                     return
                 self._services_requested = True
             try:
@@ -371,7 +419,10 @@ class TypeLessApplication:
 
     def _require_library_idle(self) -> None:
         self._ensure_open()
-        if self._session.state is not SessionState.IDLE or self._shortcut_update_in_progress:
+        if (
+            self._session.state is not SessionState.IDLE or self._shortcut_update_in_progress
+            or self._shortcut_recording
+        ):
             raise InvalidTransitionError("La biblioteca solo puede modificarse en estado inactivo.")
         if self._library is None:
             raise FragmentValidationError("La biblioteca protegida no está disponible.")
@@ -408,6 +459,7 @@ class TypeLessApplication:
         with self._lock:
             if (
                 self._closing or self._injection_suspensions or self._shortcut_update_in_progress
+                or self._shortcut_recording
                 or (generation is not None and generation != self._hotkey_generation)
                 or not self._injection_done.is_set()
                 or self._session.state is not SessionState.IDLE
@@ -465,6 +517,7 @@ class TypeLessApplication:
             self._fragment = None
             self._selected_fragment_id = None
             self._fragments = ()
+            self._shortcut_recording = False
             self._session.fail()
             self._error_message = None
             self._notice_message = "Cerrando la aplicación..."
@@ -499,6 +552,7 @@ class TypeLessApplication:
         with self._lock:
             if (
                 self._closing or self._cleanup_in_progress or self._shortcut_update_in_progress
+                or self._shortcut_recording
                 or not self._injection_done.is_set()
                 or self._session.state is not SessionState.ERROR
             ):

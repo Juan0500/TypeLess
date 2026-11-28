@@ -1,0 +1,62 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f7fa;
+    margin:0;
+}
+
+.contenedor {
+    max-width: 820px;
+    margin: 32px auto;
+    padding: 24px;
+    background: white;
+}
+
+/* CSS_CAMPO en TypeLess */
+.campo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+input {
+    padding: 9px;
+    border: 1px solid #aaa;
+    border-radius: 4px;
+}
+/* FIN CSS_CAMPO en TypeLess */
+
+.acciones {
+    display: flex;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+button {
+    padding: 8px 12px;
+    cursor: pointer;
+}
+
+/* CSS_TABLA en TypeLess */
+.tabla {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+}
+
+th,
+td {
+    border: 1px solid #ccc;
+    padding: 9px;
+    text-align: left;
+}
+/* FIN CSS_TABLA en TypeLess */
+
+.mensaje {
+    color: #424d5a;
+    min-height: 24px;
+}

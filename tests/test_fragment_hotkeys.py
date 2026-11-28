@@ -31,6 +31,18 @@ class FragmentHotkeyTests(unittest.TestCase):
         self.api.emit_hotkey()
         self.assertTrue(legacy.wait(timeout=1))
 
+    def test_alt_variant_uses_native_alt_modifier_and_waits_for_its_release(self) -> None:
+        received = Event()
+        checked_keys = []
+        binding = ShortcutBinding("uno", Shortcut("1", alt=True))
+        self.api.is_key_pressed = lambda key: checked_keys.append(key) or False
+        self.hotkey.configure((binding,), lambda value: received.set() if value == binding else None)
+        self.hotkey.start(lambda: None, lambda: None)
+        self.assertEqual((0x4007, ord("1")), self.api.registrations[0x545A])
+        self.api.messages.put((1, 0x0312, 0x545A))
+        self.assertTrue(received.wait(timeout=1))
+        self.assertIn(0x12, checked_keys)
+
     def test_partial_conflict_releases_every_successful_registration(self) -> None:
         self.api.blocked_keys.add(0x75)
         self.hotkey.configure(self.bindings, lambda binding: None)

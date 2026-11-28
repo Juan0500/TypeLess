@@ -13,9 +13,9 @@ El sistema se diseña con privacidad por defecto:
 
 ## Estado del proyecto
 
-La versión estable `v0.3.0` incorpora la biblioteca SQLite cifrada de `v0.2.0`
-y agrega atajos persistentes por fragmento, recuperación de conflictos y las
-correcciones de estabilidad del ciclo de captura. El 29 de octubre el autor
+La versión candidata `v0.3.1` conserva la biblioteca SQLite cifrada y los atajos
+persistentes de `v0.3.0`, y agrega la asignación de atajos mediante pulsación
+directa con protección durante el registro. El 29 de octubre el autor
 confirmó el recorrido manual de asignación,
 modificación, eliminación, reinicio, persistencia, rechazo de duplicados e
 inserción. Bloc de notas conservó el contenido; VS Code insertó el fragmento
@@ -78,16 +78,22 @@ Control Total. El borrado requiere confirmación.
 
 ### Atajos por fragmento
 
-En `Biblioteca`, selecciona un fragmento y pulsa `Atajo…`. Escribe, por ejemplo,
-`Ctrl+Shift+F6` y pulsa `Guardar atajo`. La combinación aparece en la lista.
+En `Biblioteca`, selecciona un fragmento, pulsa `Atajo…`, haz clic en el campo y
+presiona, por ejemplo, `Ctrl+Alt+Shift+1`. Pulsa `Guardar atajo` y la combinación aparece en la lista.
 Puedes modificarla en el mismo diálogo o usar `Quitar atajo`, sin borrar el
 fragmento. Cerrar y reabrir conserva las asociaciones; no hace falta seleccionar
 un fragmento para usar su combinación propia.
 
-Se admite Ctrl+Shift con A–Z, 0–9 o F1–F11. El orden, espacios y mayúsculas se
-normalizan. Se rechazan duplicados, Win, Alt, F12 y combinaciones fuera del
-conjunto admitido. F8 sin modificadores conserva exclusivamente la inserción
-del fragmento seleccionado; no es asignable. Ctrl+Shift+F8 es distinta de F8.
+Se admite Ctrl+Shift, con Alt opcional, más A–Z, 0–9 o F1–F11. El selector acepta
+un solo acorde y el formato se normaliza antes de guardarlo. Se rechazan
+combinaciones incompletas, duplicados, Win, F12 y teclas fuera del conjunto
+admitido. F8 sin modificadores conserva exclusivamente la inserción del
+fragmento seleccionado; no es asignable. Ctrl+Shift+F8 es distinta de F8.
+
+Mientras el campo de registro tiene el foco, TypeLess libera temporalmente F8 y
+los atajos individuales para que la combinación no inserte un fragmento. El
+registro vigente se restaura al guardar, cancelar, cerrar o abandonar el campo.
+Si Windows rechaza la nueva combinación, se conserva el atajo anterior.
 
 Si Windows rechaza una reserva al cambiar un atajo, no se guarda la asociación
 candidata y se intenta restaurar el registro anterior. Si tampoco puede
@@ -136,7 +142,7 @@ deben evitarse durante la demostración de esta etapa.
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-La suite local contiene 138 pruebas. Combina dobles de captura/inserción,
+La suite local contiene 145 pruebas. Combina dobles de captura/inserción,
 Qt fuera de pantalla y SQLite/DPAPI reales. No sustituye la comprobación manual
 en aplicaciones externas. La prueba nativa opcional de inicio y detención del
 listener se ejecuta en Windows con:
@@ -158,6 +164,15 @@ Ctrl+Shift+F6/F7; después ejecuta:
 Este comprobador no captura ni inserta texto. Ensaya un conflicto parcial
 controlado, su recuperación y mensajes dirigidos al propio servicio, no
 combinaciones físicas ni compatibilidad con editores.
+
+La comprobación manual final de `v0.3.1` debe realizarse en Windows y permanece
+separada de la suite automatizada:
+
+1. Crear un fragmento y registrar su atajo presionando las teclas en el selector.
+2. Ejecutar el atajo en VS Code y en Bloc de notas.
+3. Editarlo y comprobar que solo funciona la nueva combinación.
+4. Iniciar otra modificación, cancelarla y comprobar que continúa funcionando el atajo anterior.
+5. Con el selector enfocado, presionar un atajo ya asociado y confirmar que no se inserta ningún fragmento.
 
 ## Documentación
 
